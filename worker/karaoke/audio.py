@@ -11,6 +11,8 @@ from urllib.parse import parse_qs, urlparse
 import requests
 
 from .config import Config, SongError
+from .loudness import loudness_filter
+from .video import run_command
 
 log = logging.getLogger("karaoke.audio")
 
@@ -132,6 +134,12 @@ def remove_vocals(source: Path, work_dir: Path, cfg: Config) -> Path:
     from audio_separator.separator import Separator
 
     Path(cfg.model_dir).mkdir(parents=True, exist_ok=True)
+    # The model drops much of the music from quiet recordings, so raise the volume first.
+    leveled = work_dir / "leveled.wav"
+    run_command(
+        ["ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-i", str(source), "-vn",
+         "-af", loudness_filter(source), "-ar", "44100", "-c:a", "pcm_s24le", str(leveled)]
+    )
     log.info("Removing vocals with %s", cfg.separator_model)
     separator = Separator(
         output_dir=str(work_dir),
@@ -140,7 +148,7 @@ def remove_vocals(source: Path, work_dir: Path, cfg: Config) -> Path:
         output_single_stem="Instrumental",
     )
     separator.load_model(model_filename=cfg.separator_model)
-    separator.separate(str(source), custom_output_names={"Instrumental": "instrumental"})
+    separator.separate(str(leveled), custom_output_names={"Instrumental": "instrumental"})
 
     instrumental = work_dir / "instrumental.wav"
     if not instrumental.is_file() or instrumental.stat().st_size == 0:
