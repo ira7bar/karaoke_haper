@@ -2,8 +2,8 @@ import "server-only";
 
 const WORKFLOW = "https://api.github.com/repos/ira7bar/karaoke_haper/actions/workflows/karaoke-worker.yml/dispatches";
 
-// At about 3 minutes a song, this stays within the workflow's 45-minute limit.
-const MAX_SONGS = "10";
+// A song takes 3 to 6 minutes, so this stays within the workflow's 45-minute limit.
+const MAX_SONGS = "6";
 
 /** An error whose message is safe and useful to show to the admin. */
 export class GitHubError extends Error {}
