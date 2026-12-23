@@ -84,7 +84,7 @@ def process_song(song: dict, db: Database, credentials, cfg: Config) -> None:
 
         # The channel's own format: "קריוקי חאפר - artist - song".
         video_title = " - ".join(filter(None, [cfg.channel_name, source.artist, title]))
-        description = f"רוצים לבקש שיר? {cfg.site_url}"
+        description = f"אפשר להוסיף שירים לערוץ\n{cfg.site_url}"
         video_id = youtube.upload_private(credentials, mp4, video_title, description, song["language"])
         video_url = f"https://www.youtube.com/watch?v={video_id}"
         db.update_song(
