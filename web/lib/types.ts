@@ -25,6 +25,7 @@ export interface AdminSong extends PublicSong {
   source_url: string | null;
   attempts: number;
   locked_by: string | null;
+  updated_at: string;
   lyrics_text: string | null;
   lyrics_source: string | null;
   youtube_video_id: string | null;

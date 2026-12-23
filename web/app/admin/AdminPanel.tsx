@@ -73,11 +73,27 @@ export default function AdminPanel() {
   );
 }
 
+/** A run normally claims its first song within two minutes. */
+const STUCK_MS = 6 * 60_000;
+
 function Queue({ songs, onChanged }: { songs: AdminSong[]; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = useState("");
   const [editing, setEditing] = useState("");
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
-  const waiting = songs.filter((song) => song.status === "pending");
+  const working = songs.some((song) => song.status === "processing");
+
+  /** What is happening with a song, and whether the admin has to start it. */
+  function progress(song: AdminSong): { text: string; canStart: boolean } {
+    if (song.status === "processing") return { text: "Being made now", canStart: false };
+    if (song.locked_by !== "selected") return { text: "Not started. Press Make.", canStart: true };
+    if (working) return { text: "Next in line, starts by itself", canStart: false };
+    const stuck = Date.now() - Date.parse(song.updated_at) > STUCK_MS;
+    return stuck
+      ? { text: "This should have started by now. Press Make to try again.", canStart: true }
+      : { text: "Starting by itself, takes a minute or two", canStart: false };
+  }
+
+  const startable = songs.filter((song) => progress(song).canStart);
 
   /** Make one song, or every waiting song when no ID is given. */
   async function make(id?: string) {
@@ -104,13 +120,14 @@ function Queue({ songs, onChanged }: { songs: AdminSong[]; onChanged: () => Prom
             <li key={song.id}>
               <span>
                 <bdi>{song.title ?? song.query_text}</bdi>
-                {song.status === "processing" && <small>Being made now</small>}
-                {song.status === "pending" && song.locked_by === "selected" && <small>Selected, will be made soon</small>}
+                <small>{progress(song).text}</small>
               </span>
               {song.status === "pending" && (
                 <div className="actions">
                   <button onClick={() => setEditing(editing === song.id ? "" : song.id)}>{editing === song.id ? "Cancel" : "Edit"}</button>
-                  <button disabled={!!busy} onClick={() => make(song.id)}>{busy === song.id ? "Starting…" : "Make"}</button>
+                  {progress(song).canStart && (
+                    <button disabled={!!busy} onClick={() => make(song.id)}>{busy === song.id ? "Starting…" : "Make"}</button>
+                  )}
                 </div>
               )}
               {song.status === "pending" && editing === song.id && (
@@ -120,9 +137,9 @@ function Queue({ songs, onChanged }: { songs: AdminSong[]; onChanged: () => Prom
           ))}
         </ul>
       )}
-      {waiting.length > 0 && (
+      {startable.length > 1 && (
         <button className="primary" disabled={!!busy} onClick={() => make()}>
-          {busy === "all" ? "Starting…" : `Make all (${waiting.length})`}
+          {busy === "all" ? "Starting…" : `Make all (${startable.length})`}
         </button>
       )}
       {message && <p className={message.error ? "message error" : "message"} role="status">{message.text}</p>}

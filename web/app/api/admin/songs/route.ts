@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 
 const ADMIN_COLUMNS =
-  "id, created_at, query_text, title, artist, language, status, youtube_url, source_url, attempts, locked_by, " +
+  "id, created_at, query_text, title, artist, language, status, youtube_url, source_url, attempts, locked_by, updated_at, " +
   "lyrics_text, lyrics_source, youtube_video_id, preview_image_url, error_message";
 
 export async function GET() {
