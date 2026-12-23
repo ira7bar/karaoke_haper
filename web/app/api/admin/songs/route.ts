@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 export const dynamic = "force-dynamic";
 
 const ADMIN_COLUMNS =
-  "id, created_at, query_text, title, artist, language, status, youtube_url, source_url, attempts, " +
+  "id, created_at, query_text, title, artist, language, status, youtube_url, source_url, attempts, locked_by, " +
   "lyrics_text, lyrics_source, youtube_video_id, preview_image_url, error_message";
 
 export async function GET() {
@@ -15,9 +15,9 @@ export async function GET() {
     const { data, error } = await supabase()
       .from("karaoke_songs")
       .select(ADMIN_COLUMNS)
-      .in("status", ["uploaded_private", "failed"])
+      .in("status", ["pending", "processing", "uploaded_private", "failed"])
       .order("created_at", { ascending: true })
-      .limit(100);
+      .limit(200);
     if (error) throw error;
     return NextResponse.json({ songs: data });
   } catch (cause) {

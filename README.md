@@ -147,7 +147,7 @@ The workflow has an hourly schedule, and GitHub starts running it as soon as the
    | `NOTIFY_EMAIL` | Optional: where to send it. Must be the address of the Resend account |
 
 2. Submit a test song, enable the workflow, and use **Run workflow**.
-3. If it succeeds, leave the workflow enabled. Runs are then hourly.
+3. If it succeeds, leave the workflow enabled. Runs are then hourly. To start one from `/admin` instead, set `GITHUB_WORKER_TOKEN` as described in `web/.env.example`.
 
 Do the first run with a song in the queue. The workflow's cache is saved once, by the first successful run, and never updated after that. If the queue was empty, the model is missing from the cache and is downloaded again on every run. To reset it, delete the cache under **Actions → Caches**.
 

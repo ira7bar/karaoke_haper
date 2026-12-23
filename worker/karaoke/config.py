@@ -43,6 +43,7 @@ class Config:
     yt_cookies_b64: str
     worker_id: str
     max_songs: int
+    selected_only: bool
     max_duration_seconds: int
     stale_minutes: int
     separator_model: str
@@ -65,6 +66,7 @@ class Config:
             yt_cookies_b64=_env("YT_COOKIES_B64"),
             worker_id=_env("WORKER_ID", f"local-{socket.gethostname()}"),
             max_songs=_env_int("MAX_SONGS", 1),
+            selected_only=_env("SELECTED_ONLY") == "true",
             max_duration_seconds=_env_int("MAX_DURATION_SECONDS", 600),
             # Must exceed the workflow's 45 minute timeout.
             stale_minutes=_env_int("STALE_MINUTES", 90),

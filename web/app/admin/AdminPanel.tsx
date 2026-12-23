@@ -23,6 +23,16 @@ export default function AdminPanel() {
     void refresh();
   }, [refresh]);
 
+  const queue = songs?.filter((song) => song.status === "pending" || song.status === "processing") ?? [];
+  const queueLength = queue.length;
+
+  // Follow the worker without pressing Refresh.
+  useEffect(() => {
+    if (!queueLength) return;
+    const timer = setInterval(refresh, 15_000);
+    return () => clearInterval(timer);
+  }, [queueLength, refresh]);
+
   async function signOut() {
     await api("/api/admin/logout", {});
     router.refresh();
@@ -43,6 +53,7 @@ export default function AdminPanel() {
         !error && <p className="muted">Loading…</p>
       ) : (
         <>
+          <Queue songs={queue} onChanged={refresh} />
           <section>
             <h2>Waiting for approval ({review.length})</h2>
             {review.length === 0 && <p className="muted">No videos to review.</p>}
@@ -56,6 +67,56 @@ export default function AdminPanel() {
         </>
       )}
     </>
+  );
+}
+
+function Queue({ songs, onChanged }: { songs: AdminSong[]; onChanged: () => Promise<void> }) {
+  const [busy, setBusy] = useState("");
+  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const waiting = songs.filter((song) => song.status === "pending");
+
+  /** Make one song, or every waiting song when no ID is given. */
+  async function make(id?: string) {
+    setBusy(id ?? "all");
+    setMessage(null);
+    try {
+      await api("/api/admin/run", { id });
+      setMessage({ error: false, text: "Started. Expect about 4 minutes for the first video and 3 for each one after it." });
+      await onChanged();
+    } catch (cause) {
+      setMessage({ error: true, text: (cause as Error).message });
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return (
+    <section>
+      <h2>In the queue ({songs.length})</h2>
+      {songs.length === 0 && <p className="muted">No songs are waiting.</p>}
+      {songs.length > 0 && (
+        <ul className="queue">
+          {songs.map((song) => (
+            <li key={song.id}>
+              <span>
+                <bdi>{song.title ?? song.query_text}</bdi>
+                {song.status === "processing" && <small>Being made now</small>}
+                {song.status === "pending" && song.locked_by === "selected" && <small>Selected, will be made soon</small>}
+              </span>
+              {song.status === "pending" && (
+                <button disabled={!!busy} onClick={() => make(song.id)}>{busy === song.id ? "Starting…" : "Make"}</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {waiting.length > 0 && (
+        <button className="primary" disabled={!!busy} onClick={() => make()}>
+          {busy === "all" ? "Starting…" : `Make all (${waiting.length})`}
+        </button>
+      )}
+      {message && <p className={message.error ? "message error" : "message"} role="status">{message.text}</p>}
+    </section>
   );
 }
 

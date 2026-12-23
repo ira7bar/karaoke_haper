@@ -111,9 +111,11 @@ def run_queue(cfg: Config) -> None:
 
     done = failed = 0
     while done + failed < cfg.max_songs:
-        song = db.claim_next()
+        song = db.claim_selected()
+        if song is None and not cfg.selected_only:
+            song = db.claim_next()
         if song is None:
-            log.info("The queue is empty")
+            log.info("No selected songs are left" if cfg.selected_only else "The queue is empty")
             break
         log.info("Claimed song %s (attempt %d): %r", song["id"], song["attempts"], song["query_text"])
         try:

@@ -9,6 +9,10 @@ on:
         description: "Max songs to process in this run"
         required: false
         default: "1"
+      selected_only:
+        description: "Only make songs picked on the admin page (true/false)"
+        required: false
+        default: "false"
 
 concurrency:
   group: karaoke-queue-worker
@@ -59,6 +63,7 @@ jobs:
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           NOTIFY_EMAIL: ${{ secrets.NOTIFY_EMAIL }}
           MAX_SONGS: ${{ inputs.max_songs || '1' }}
+          SELECTED_ONLY: ${{ inputs.selected_only || 'false' }}
           WORKER_ID: "gha-${{ github.run_id }}"
         run: |
           python worker/run_queue.py

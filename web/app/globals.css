@@ -95,3 +95,8 @@ h3 .artist { font-size: 1rem; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .bar h1 { flex: 1; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+
+.queue { list-style: none; margin: 0 0 16px; padding: 0; }
+.queue li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #111; }
+.queue span { min-width: 0; overflow-wrap: anywhere; }
+.queue small { display: block; color: #555; }

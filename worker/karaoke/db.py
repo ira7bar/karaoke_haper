@@ -14,6 +14,9 @@ log = logging.getLogger("karaoke.db")
 AUDIO_EXTENSIONS = ("mp3", "m4a", "wav", "flac", "ogg", "opus")
 MAX_ERROR_LENGTH = 1000
 
+# The admin page puts this in locked_by of a pending song to have it made first.
+SELECTED = "selected"
+
 
 class Database:
     def __init__(self, cfg: Config):
@@ -45,6 +48,30 @@ class Database:
             json={"worker_id": self.cfg.worker_id},
         ).json()
         return rows[0] if rows else None
+
+    def claim_selected(self) -> dict | None:
+        """Claim the oldest song an admin picked. The filters make the update atomic, like the RPC."""
+        filters = {"status": "eq.pending", "locked_by": f"eq.{SELECTED}"}
+        while True:
+            rows = self._request(
+                "GET", "/rest/v1/karaoke_songs",
+                params={**filters, "select": "id,attempts", "order": "created_at", "limit": 1},
+            ).json()
+            if not rows:
+                return None
+            claimed = self._request(
+                "PATCH", "/rest/v1/karaoke_songs",
+                params={**filters, "id": f"eq.{rows[0]['id']}"},
+                json={
+                    "status": "processing",
+                    "attempts": rows[0]["attempts"] + 1,
+                    "locked_by": self.cfg.worker_id,
+                    "locked_at": datetime.now(timezone.utc).isoformat(),
+                },
+                headers={"Prefer": "return=representation"},
+            ).json()
+            if claimed:
+                return claimed[0]
 
     def update_song(self, song_id: str, **fields) -> None:
         """Update a row, retrying: losing the final write would orphan an upload."""
