@@ -39,34 +39,41 @@ function parseEnvJson(name: string): Record<string, any> {
   throw new YouTubeError(`${name} is set, but its value is not valid. Paste it again, then redeploy.`);
 }
 
+/** The OAuth client. YT_CLIENT_SECRETS_JSON wins over any copy inside YT_TOKEN_JSON. */
+function getClient(token: Record<string, any>) {
+  const source = process.env.YT_CLIENT_SECRETS_JSON?.trim() || !token.client_id ? "YT_CLIENT_SECRETS_JSON" : "YT_TOKEN_JSON";
+  const secrets = source === "YT_TOKEN_JSON" ? token : parseEnvJson(source);
+  const client = secrets.installed ?? secrets.web ?? secrets;
+  const id = String(client.client_id ?? "").trim();
+  const secret = String(client.client_secret ?? "").trim();
+  if (!id || !secret) throw new YouTubeError(`${source} must contain both client_id and client_secret.`);
+  return { source, id, secret };
+}
+
 async function getAccessToken(): Promise<string> {
   const token = parseEnvJson("YT_TOKEN_JSON");
-  let { client_id, client_secret } = token;
-  if (!client_id || !client_secret) {
-    const secrets = parseEnvJson("YT_CLIENT_SECRETS_JSON");
-    ({ client_id, client_secret } = secrets.installed ?? secrets.web ?? {});
-  }
+  const client = getClient(token);
   const response = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     body: new URLSearchParams({
       grant_type: "refresh_token",
-      refresh_token: token.refresh_token ?? "",
-      client_id: client_id ?? "",
-      client_secret: client_secret ?? "",
+      refresh_token: String(token.refresh_token ?? "").trim(),
+      client_id: client.id,
+      client_secret: client.secret,
     }),
     signal: AbortSignal.timeout(15_000),
   });
   const data = await response.json();
   if (!response.ok) {
-    // Google names which half is wrong: the client's ID and secret, or the refresh token.
+    console.error(`[youtube] token refresh failed: ${data.error} ${data.error_description ?? ""}`);
+    // The last characters are enough to compare with Google Cloud, which shows the same ones.
     const fix =
       data.error === "invalid_client"
-        ? "The client ID or secret is wrong or was deleted. Fix YT_CLIENT_SECRETS_JSON"
+        ? `Fix ${client.source}. It has the ID ${client.id} and a ${client.secret.length}-character secret ending in ${client.secret.slice(-4)}.`
         : data.error === "unauthorized_client"
-          ? "The refresh token was made with a different client ID. Fix YT_TOKEN_JSON"
-          : "The refresh token expired or was revoked. Fix YT_TOKEN_JSON";
-    console.error(`[youtube] token refresh failed: ${data.error} ${data.error_description ?? ""}`);
-    throw new YouTubeError(`YouTube sign-in failed (${data.error}). ${fix} in Vercel, then redeploy.`);
+          ? "The refresh token was made with a different client ID. Fix YT_TOKEN_JSON."
+          : "The refresh token expired or was revoked. Fix YT_TOKEN_JSON.";
+    throw new YouTubeError(`Google says: ${data.error_description ?? "no details"} (${data.error}). ${fix} Then redeploy.`);
   }
   return data.access_token;
 }
