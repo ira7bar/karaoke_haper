@@ -42,9 +42,9 @@ def cleanup(work_dir: Path, cfg: Config) -> None:
     log.info("Removed temporary files")
 
 
-def build_video(source: Path, title: str, artist: str | None, text: str | None, work_dir: Path, cfg: Config):
+def build_video(source: Path, title: str, artist: str | None, words: lyrics.Lyrics, work_dir: Path, cfg: Config):
     """Everything between having the audio and having a finished MP4."""
-    image = render.render_image(title, artist, text, work_dir / "lyrics.png")
+    image = render.render_image(title, artist, words, cfg.channel_name, work_dir / "lyrics.png")
     instrumental = audio.remove_vocals(source, work_dir, cfg)
     return video.make_video(instrumental, image, work_dir / "karaoke.mp4"), image
 
@@ -75,10 +75,12 @@ def process_song(song: dict, db: Database, credentials, cfg: Config) -> None:
             lyrics_text=words.text, lyrics_source=words.source,
         )
 
-        mp4, image = build_video(source.path, title, source.artist, words.text, work_dir, cfg)
+        mp4, image = build_video(source.path, title, source.artist, words, work_dir, cfg)
         preview_url = db.upload_preview(song["id"], render.make_preview(image, work_dir / "preview.jpg"))
 
-        video_id = youtube.upload_private(credentials, mp4, title, source.artist, song["language"])
+        # The channel's own format: "קריוקי חאפר - artist - song".
+        video_title = " - ".join(filter(None, [cfg.channel_name, source.artist, title]))
+        video_id = youtube.upload_private(credentials, mp4, video_title, song["language"])
         db.update_song(
             song["id"],
             status="uploaded_private",
@@ -141,7 +143,7 @@ def run_smoke(args: argparse.Namespace, cfg: Config) -> None:
     text = lyrics.clean(args.lyrics.read_text(encoding="utf-8")) if args.lyrics else None
     work_dir = Path(tempfile.mkdtemp(prefix="karaoke-"))
     try:
-        mp4, image = build_video(args.smoke, args.title, args.artist, text, work_dir, cfg)
+        mp4, image = build_video(args.smoke, args.title, args.artist, lyrics.Lyrics(text, "manual"), work_dir, cfg)
         args.out.mkdir(parents=True, exist_ok=True)
         for path in (mp4, image):
             shutil.copy(path, args.out)

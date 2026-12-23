@@ -49,6 +49,7 @@ class Config:
     model_dir: str
     preview_bucket: str
     audio_bucket: str
+    channel_name: str
     keep_temp: bool
 
     @classmethod
@@ -69,6 +70,7 @@ class Config:
             model_dir=_env("MODEL_DIR", str(Path.home() / ".cache/torch/audio-separator")),
             preview_bucket=_env("SUPABASE_PREVIEW_BUCKET", "karaoke-previews"),
             audio_bucket=_env("SUPABASE_AUDIO_BUCKET", "karaoke-audio"),
+            channel_name=_env("CHANNEL_NAME", "קריוקי חאפר"),
             keep_temp=_env("KEEP_TEMP") == "1",
         )
 

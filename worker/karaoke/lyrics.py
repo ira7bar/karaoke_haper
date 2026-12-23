@@ -3,7 +3,7 @@
 import logging
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from urllib.parse import urljoin
 
 import requests
@@ -22,6 +22,7 @@ HEADERS = {
 class Lyrics:
     text: str | None
     source: str  # 'shironet' | 'manual' | 'fallback'
+    credits: list[str] = field(default_factory=list)  # such as 'מילים: ...'
 
 
 def _words(text: str) -> set[str]:
@@ -31,14 +32,20 @@ def _words(text: str) -> set[str]:
     return set(re.findall(r"\w+", re.sub(r"['\"׳״]", "", stripped).lower()))
 
 
-def _find_song_url(html: str, wanted: str) -> str | None:
-    """First search result whose whole song name appears in what we searched for."""
-    wanted_words = _words(wanted)
-    for link in BeautifulSoup(html, "html.parser").select('a[href*="type=lyrics"][href*="wrkid="]'):
-        name_words = _words(link.get_text(" "))
-        if name_words and name_words <= wanted_words:
-            return urljoin(SHIRONET, link["href"])
-    return None
+def _find_song_url(html: str, title: str, artist: str | None) -> str | None:
+    """The search result with exactly this title, and this artist when several share it."""
+    matches = []
+    for link in BeautifulSoup(html, "html.parser").select('a.search_link_name_big[href*="wrkid="]'):
+        if _words(link.get_text(" ")) != _words(title):
+            continue
+        singer = link.find_next_sibling("a")
+        singer_words = _words(singer.get_text(" ")) if singer else set()
+        url = urljoin(SHIRONET, link["href"])
+        if artist and singer_words & _words(artist):
+            return url
+        matches.append(url)
+    # The artist may be spelled in another alphabet, so accept a title that is unique.
+    return matches[0] if len(matches) == 1 else None
 
 
 def _extract_lyrics(html: str) -> str | None:
@@ -54,29 +61,45 @@ def _extract_lyrics(html: str) -> str | None:
     return clean(node.get_text())
 
 
-def fetch_shironet(title: str, artist: str | None) -> str | None:
+def _extract_credits(html: str) -> list[str]:
+    soup = BeautifulSoup(html, "html.parser")
+    credits = []
+    for label, prop in (("מילים", "lyricist"), ("לחן", "composer")):
+        names = [tag["content"].strip() for tag in soup.select(f'meta[itemprop="{prop}"][content]')]
+        if any(names):
+            credits.append(f"{label}: {', '.join(filter(None, names))}")
+    return credits
+
+
+def _get_page(session: requests.Session, url: str, **kwargs) -> str:
+    response = session.get(url, timeout=15, **kwargs)
+    response.raise_for_status()
+    if not response.url.startswith(SHIRONET):
+        raise requests.RequestException("Shironet answered with a bot check")
+    return response.text
+
+
+def fetch_shironet(title: str, artist: str | None) -> Lyrics | None:
     """Best effort. Any failure is logged and returns None."""
-    query = " ".join(filter(None, [title, artist]))
     try:
         with requests.Session() as session:
             session.headers.update(HEADERS)
-            search = session.get(f"{SHIRONET}/searchSongs", params={"q": query}, timeout=15)
-            search.raise_for_status()
-            url = _find_song_url(search.text, query)
+            # Search by title only: Shironet finds nothing when the artist is added.
+            results = _get_page(session, f"{SHIRONET}/searchSongs", params={"q": title})
+            url = _find_song_url(results, title, artist)
             if url is None:
-                log.warning("Shironet: no matching song for %r (or the site blocked us)", query)
+                log.warning("Shironet: no clear match for %r by %r", title, artist)
                 return None
-            page = session.get(url, timeout=15)
-            page.raise_for_status()
-            text = _extract_lyrics(page.text)
+            page = _get_page(session, url)
     except requests.RequestException as exc:
-        log.warning("Shironet request failed: %s", exc)
+        log.warning("Shironet lookup failed: %s", exc)
         return None
+    text = _extract_lyrics(page)
     if not text:
         log.warning("Shironet: no lyrics found on %s", url)
         return None
     log.info("Shironet: found %d lines at %s", text.count("\n") + 1, url)
-    return text
+    return Lyrics(text, "shironet", _extract_credits(page))
 
 
 def clean(text: str | None) -> str | None:
@@ -94,7 +117,7 @@ def get_lyrics(song: dict, title: str, artist: str | None) -> Lyrics:
     if song["language"] == "he":
         found = fetch_shironet(title, artist)
         if found:
-            return Lyrics(found, "shironet")
+            return found
     if stored:
         log.info("Using the lyrics stored with the request")
         return Lyrics(stored, song.get("lyrics_source") or "manual")

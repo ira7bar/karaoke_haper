@@ -153,6 +153,8 @@ Do the first run with a song in the queue. The workflow's cache is saved once, b
 3. Otherwise the lyrics pasted with the request are used, and marked `manual`.
 4. With none of these, the video shows only the title, and `/admin` says so.
 
+Writer and composer credits appear on the image only when the lyrics came from Shironet. Shironet uses bot protection and may refuse some requests; the worker logs that and falls back.
+
 To correct lyrics, edit `lyrics_text` in Supabase's Table Editor, set `lyrics_source` to `manual`, and press **Retry**.
 
 ## Troubleshooting
@@ -188,4 +190,5 @@ The worker was killed. The next run marks it `failed` once it has been locked fo
 - The submission page has no rate limit or captcha.
 - Songs over 10 minutes are refused (`MAX_DURATION_SECONDS`), to stay within the job's 45 minute timeout.
 - The font, [Rubik](https://github.com/googlefonts/rubik) (`worker/assets/fonts/OFL.txt`), covers Hebrew, Latin, Cyrillic and Arabic. Other scripts show as boxes.
+- `CHANNEL_NAME` (default `קריוקי חאפר`) is printed on the image and starts the YouTube title: `קריוקי חאפר - artist - song`.
 - To change the look, replace `worker/assets/background.png` (1920×1080).

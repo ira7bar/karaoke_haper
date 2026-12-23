@@ -47,14 +47,11 @@ def load_credentials(cfg: Config) -> Credentials:
     return credentials
 
 
-def upload_private(credentials: Credentials, video: Path, title: str, artist: str | None, language: str) -> str:
+def upload_private(credentials: Credentials, video: Path, title: str, language: str) -> str:
     """Upload as private and return the video ID."""
-    name = f"{title} - {artist}" if artist else title
-    suffix = " | קריוקי" if language == "he" else " | Karaoke"
-    # YouTube rejects angle brackets, and titles over 100 characters.
-    safe_name = name.replace("<", "").replace(">", "").strip()[: 100 - len(suffix)]
     snippet = {
-        "title": safe_name + suffix,
+        # YouTube rejects angle brackets, and titles over 100 characters.
+        "title": title.replace("<", "").replace(">", "").strip()[:100],
         "description": "Karaoke version.",
         "categoryId": "10",  # Music
     }

@@ -1,4 +1,8 @@
-"""Draw lyrics onto the background template, with correct right-to-left Hebrew."""
+"""Draw lyrics onto the background template, with correct right-to-left Hebrew.
+
+The layout follows the channel's existing videos: orange title, artist and credits
+on the reading side, channel name in the opposite corner, lyrics in columns below.
+"""
 
 import logging
 import math
@@ -8,14 +12,16 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, features
 
 from .config import BACKGROUND_PATH, FONT_PATH
+from .lyrics import Lyrics
 
 log = logging.getLogger("karaoke.render")
 
 WIDTH, HEIGHT = 1920, 1080
-MARGIN = 90
+MARGIN = 80
 COLUMN_GAP = 60
-TEXT_COLOR = "#ffffff"
-TITLE_COLOR = "#ffd166"
+LYRICS_TOP = 230
+TEXT_COLOR = "#111111"
+TITLE_COLOR = "#e8631a"
 
 # HarfBuzz (through Raqm) does the shaping and reordering itself. Without it,
 # python-bidi reorders the text first. Never do both, or Hebrew comes out reversed.
@@ -48,12 +54,10 @@ def _width(text: str, font: ImageFont.FreeTypeFont) -> float:
     return font.getlength(shaped, **kwargs)
 
 
-def _draw_centered(draw, text: str, x: float, y: float, font, fill: str) -> None:
+def _draw(draw, text: str, x: float, y: float, font, right: bool, fill: str = TEXT_COLOR) -> None:
+    """Draw one line whose right (or left) edge is at x."""
     shaped, kwargs = _shape(text)
-    draw.text(
-        (x, y), shaped, font=font, fill=fill, anchor="ma",
-        stroke_width=max(1, font.size // 24), stroke_fill="#0b0a1a", **kwargs,
-    )
+    draw.text((x, y), shaped, font=font, fill=fill, anchor="ra" if right else "la", **kwargs)
 
 
 def _wrap(text: str, font, max_width: float) -> list[str]:
@@ -83,17 +87,21 @@ def _truncate(text: str, font, max_width: float) -> str:
     return text.rstrip() + "…"
 
 
-def _layout(lines: list[str], size: int, columns: int, height: int, cut_to_fit=False) -> list[list[str]] | None:
+def _layout(
+    lines: list[str], size: int, columns: int, height: int, wrap=True, cut_to_fit=False
+) -> list[list[str]] | None:
     """Split lines into columns. If they do not fit, drop the overflow or return None."""
     per_column = int(height // (size * 1.4))
     if len(lines) > per_column * columns and not cut_to_fit:
         return None
 
-    font = _font(size, 500)
+    font = _font(size, 400)
     column_width = (WIDTH - 2 * MARGIN - (columns - 1) * COLUMN_GAP) / columns
     wrapped: list[str] = []
     for line in lines:
         wrapped += _wrap(line, font, column_width) if line else [""]
+    if len(wrapped) > len(lines) and not wrap:
+        return None
 
     if cut_to_fit and len(wrapped) > per_column * columns:
         log.warning("Lyrics too long for one image; dropping %d lines", len(wrapped) - per_column * columns)
@@ -124,48 +132,43 @@ def _layout(lines: list[str], size: int, columns: int, height: int, cut_to_fit=F
 
 
 def _fit(lines: list[str], height: int) -> tuple[int, list[list[str]]]:
-    """Largest font that fits, preferring fewer columns at equal size."""
-    for size in range(64, 23, -4):
-        for columns in (1, 2, 3, 4):
-            layout = _layout(lines, size, columns, height)
-            if layout:
-                return size, layout
+    """Largest font that fits. Lines stay whole unless that would make the text tiny."""
+    for wrap, smallest in ((False, 28), (True, 24)):
+        for size in range(64, smallest - 1, -4):
+            for columns in (1, 2, 3, 4):
+                layout = _layout(lines, size, columns, height, wrap)
+                if layout:
+                    return size, layout
     return size, _layout(lines, size, columns, height, cut_to_fit=True)
 
 
-def render_image(title: str, artist: str | None, lyrics: str | None, output: Path) -> Path:
+def render_image(title: str, artist: str | None, lyrics: Lyrics, channel_name: str, output: Path) -> Path:
     log.info("Rendering image (shaping: %s)", "HarfBuzz" if USE_RAQM else "python-bidi")
     image = Image.open(BACKGROUND_PATH).convert("RGB").resize((WIDTH, HEIGHT))
     draw = ImageDraw.Draw(image)
-    center, usable = WIDTH / 2, WIDTH - 2 * MARGIN
+    rtl = is_rtl(lyrics.text or title)
+    near, far = (WIDTH - MARGIN, MARGIN) if rtl else (MARGIN, WIDTH - MARGIN)
 
-    if not lyrics:
-        title_font, artist_font = _font(110, 700), _font(60, 400)
-        _draw_centered(draw, _truncate(title, title_font, usable), center, 400, title_font, TITLE_COLOR)
-        if artist:
-            _draw_centered(draw, _truncate(artist, artist_font, usable), center, 570, artist_font, TEXT_COLOR)
-        image.save(output)
-        return output
+    channel_font = _font(36, 600)
+    _draw(draw, channel_name, far, 48, channel_font, right=not rtl)
+    header_width = WIDTH - 3 * MARGIN - _width(channel_name, channel_font)
+    header = [(title, _font(64, 600), 36, TITLE_COLOR), (artist, _font(40, 600), 116, TEXT_COLOR)]
+    header.append((" | ".join(lyrics.credits), _font(26, 500), 170, TEXT_COLOR))
+    for text, font, y, color in header:
+        if text:
+            _draw(draw, _truncate(text, font, header_width), near, y, font, right=rtl, fill=color)
 
-    heading = f"{title} - {artist}" if artist else title
-    heading_font = _font(56, 700)
-    _draw_centered(draw, _truncate(heading, heading_font, usable), center, 50, heading_font, TITLE_COLOR)
-
-    top, bottom = 160, HEIGHT - 50
-    size, columns = _fit(lyrics.split("\n"), bottom - top)
-    log.info("Layout: %d column(s) at %dpx", len(columns), size)
-    font = _font(size, 500)
-    if is_rtl(lyrics):
-        columns = columns[::-1]  # Hebrew readers start at the right-hand column
-    column_width = (usable - (len(columns) - 1) * COLUMN_GAP) / len(columns)
-    line_height = size * 1.4
-    block_height = max(len(column) for column in columns) * line_height
-    y_start = top + (bottom - top - block_height) / 2
-    for index, column in enumerate(columns):
-        x = MARGIN + index * (column_width + COLUMN_GAP) + column_width / 2
-        for row, line in enumerate(column):
-            if line:
-                _draw_centered(draw, line, x, y_start + row * line_height, font, TEXT_COLOR)
+    if lyrics.text:
+        size, columns = _fit(lyrics.text.split("\n"), HEIGHT - LYRICS_TOP - 40)
+        log.info("Layout: %d column(s) at %dpx", len(columns), size)
+        font = _font(size, 400)
+        column_step = (WIDTH - 2 * MARGIN + COLUMN_GAP) / len(columns)
+        for index, column in enumerate(columns):
+            # The first column is on the side where reading starts.
+            x = near - index * column_step if rtl else near + index * column_step
+            for row, line in enumerate(column):
+                if line:
+                    _draw(draw, line, x, LYRICS_TOP + row * size * 1.4, font, right=rtl)
     image.save(output)
     return output
 

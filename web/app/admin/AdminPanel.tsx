@@ -89,7 +89,7 @@ function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promi
         <p className="message error" dir="auto">{song.error_message ?? "No error message was recorded."}</p>
       )}
       {song.preview_image_url && (
-        <img src={song.preview_image_url} alt="Preview of the lyrics image" loading="lazy" />
+        <img width={960} height={540} src={song.preview_image_url} alt="Preview of the lyrics image" loading="lazy" />
       )}
       {song.lyrics_text ? (
         <details open={!song.preview_image_url}>
