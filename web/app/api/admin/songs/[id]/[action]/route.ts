@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { deleteAudio } from "@/lib/audio-storage";
 import { isAdmin } from "@/lib/auth";
+import { GitHubError, startWorker } from "@/lib/github";
 import { fail, serverError } from "@/lib/http";
 import { REQUEUE } from "@/lib/queue";
 import { supabase } from "@/lib/supabase";
@@ -48,9 +49,11 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     if (data.length === 0) return fail(409, "This song has already changed. Refresh the list.");
 
     console.info(`[admin] ${action} ${id}`);
-    if (action !== "retry") await deleteAudio(id);
+    if (action === "retry") await startWorker();
+    else await deleteAudio(id);
     return NextResponse.json({ ok: true });
   } catch (cause) {
+    if (cause instanceof GitHubError) return fail(502, `The song is back in the queue. ${cause.message}`);
     if (cause instanceof YouTubeError) {
       console.error(`[admin] ${action} ${id}:`, cause.message);
       return fail(502, cause.message);

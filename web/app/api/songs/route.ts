@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { findAudio } from "@/lib/audio-storage";
+import { startWorker } from "@/lib/github";
 import { fail, readJson, serverError } from "@/lib/http";
+import { SELECTED } from "@/lib/queue";
 import { supabase } from "@/lib/supabase";
 import { canonicalShironetUrl } from "@/lib/shironet";
 import type { PublicSong } from "@/lib/types";
@@ -72,11 +74,20 @@ export async function POST(request: Request) {
         language,
         lyrics_text: lyrics || null,
         lyrics_source: lyricsSource(lyrics, lyricsUrl, language),
+        locked_by: SELECTED,
       })
       .select("id")
       .single();
     if (error) throw error;
     console.info(`[POST /api/songs] queued ${data.id}`);
+
+    try {
+      await startWorker();
+    } catch (cause) {
+      // The song is safely in the queue, so only the admin needs to know: it waits there for Make.
+      console.error("[POST /api/songs] could not start the worker", cause);
+      await supabase().from("karaoke_songs").update({ locked_by: null }).eq("id", data.id).eq("status", "pending");
+    }
     return NextResponse.json({ id: data.id }, { status: 201 });
   } catch (cause) {
     return serverError("POST /api/songs", cause);

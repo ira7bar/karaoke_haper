@@ -14,7 +14,7 @@ log = logging.getLogger("karaoke.db")
 AUDIO_EXTENSIONS = ("mp3", "m4a", "wav", "flac", "ogg", "opus")
 MAX_ERROR_LENGTH = 1000
 
-# The admin page puts this in locked_by of a pending song to have it made first.
+# The website puts this in locked_by of a pending song to have it made now.
 SELECTED = "selected"
 
 
@@ -72,6 +72,10 @@ class Database:
             ).json()
             if claimed:
                 return claimed[0]
+
+    def has_selected(self) -> bool:
+        params = {"status": "eq.pending", "locked_by": f"eq.{SELECTED}", "select": "id", "limit": 1}
+        return bool(self._request("GET", "/rest/v1/karaoke_songs", params=params).json())
 
     def update_song(self, song_id: str, **fields) -> None:
         """Update a row, retrying: losing the final write would orphan an upload."""

@@ -85,7 +85,7 @@ function Queue({ songs, onChanged }: { songs: AdminSong[]; onChanged: () => Prom
     setMessage(null);
     try {
       await api("/api/admin/run", { id });
-      setMessage({ error: false, text: "Started. Each video takes about 3 to 7 minutes. One start makes up to 6 songs." });
+      setMessage({ error: false, text: "Started. Each video takes about 3 to 7 minutes." });
       await onChanged();
     } catch (cause) {
       setMessage({ error: true, text: (cause as Error).message });

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth";
 import { GitHubError, startWorker } from "@/lib/github";
 import { fail, readJson, serverError } from "@/lib/http";
-import { REQUEUE, SELECTED } from "@/lib/queue";
+import { REQUEUE } from "@/lib/queue";
 import { supabase } from "@/lib/supabase";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -49,7 +49,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         artist: artist || null,
         lyrics_text: lyrics || null,
         lyrics_source: lyricsSource(song.lyrics_source, !!lyrics),
-        ...(remake ? { ...REQUEUE, locked_by: SELECTED } : {}),
+        ...(remake ? REQUEUE : {}),
       })
       .eq("id", id)
       .eq("status", song.status) // a stale page cannot overwrite a newer state

@@ -135,6 +135,13 @@ def run_queue(cfg: Config) -> None:
             db.mark_failed(song["id"], str(exc) or type(exc).__name__)
     log.info("Finished: %d uploaded, %d failed", done, failed)
 
+    # The workflow starts another run when this one reached its limit with songs still waiting.
+    output = os.environ.get("GITHUB_OUTPUT")
+    if output and db.has_selected():
+        log.info("More songs are waiting; asking for another run")
+        with open(output, "a", encoding="utf-8") as file:
+            file.write("more=true\n")
+
 
 def run_check(cfg: Config) -> None:
     from karaoke import youtube

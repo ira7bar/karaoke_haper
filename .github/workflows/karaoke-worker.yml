@@ -1,8 +1,6 @@
 name: Karaoke Queue Worker
 
 on:
-  schedule:
-    - cron: "0 * * * *" # Hourly (UTC); GitHub may delay cron runs
   workflow_dispatch:
     inputs:
       max_songs:
@@ -20,6 +18,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write # to start another run when songs are left
 
 jobs:
   process-queue:
@@ -53,7 +52,8 @@ jobs:
           pip install --upgrade pip
           pip install -r worker/requirements.txt
 
-      - name: Run worker for one queued song
+      - name: Run worker
+        id: worker
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -67,3 +67,11 @@ jobs:
           WORKER_ID: "gha-${{ github.run_id }}"
         run: |
           python worker/run_queue.py
+
+      - name: Start another run for the songs that are left
+        if: steps.worker.outputs.more == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run karaoke-worker.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
+            -f max_songs=6 -f selected_only=true

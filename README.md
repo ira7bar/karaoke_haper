@@ -1,6 +1,6 @@
 # Karaoke queue
 
-People submit a song on a web page. A scheduled GitHub Actions job removes the vocals, draws the lyrics on a still image, and uploads the video to YouTube as **private**. An admin watches it and publishes it with one click.
+People submit a song on a web page. That starts a GitHub Actions job, which removes the vocals, draws the lyrics on a still image, and uploads the video to YouTube as **private**. An admin watches it and publishes it with one click.
 
 [Privacy policy](PRIVACY.md)
 
@@ -132,7 +132,7 @@ To host it on [Vercel](https://vercel.com), import this repository, set **Root D
 
 ## 5. GitHub Actions
 
-The workflow has an hourly schedule, and GitHub starts running it as soon as the file is on the default branch. Turn it off until the secrets are in place: **Actions → Karaoke Queue Worker → ⋯ → Disable workflow**.
+The website starts the workflow when a song is added. A run makes up to 6 songs, then starts another run if more are waiting.
 
 1. Under **Settings → Secrets and variables → Actions**, add:
 
@@ -146,8 +146,8 @@ The workflow has an hourly schedule, and GitHub starts running it as soon as the
    | `RESEND_API_KEY` | Optional: emails you when a video is ready for review, through [Resend](https://resend.com) |
    | `NOTIFY_EMAIL` | Optional: where to send it. Must be the address of the Resend account |
 
-2. Submit a test song, enable the workflow, and use **Run workflow**.
-3. If it succeeds, leave the workflow enabled. Runs are then hourly. To start one from `/admin` instead, set `GITHUB_WORKER_TOKEN` as described in `web/.env.example`.
+2. Submit a test song and use **Run workflow**.
+3. If it succeeds, let the website start runs: set `GITHUB_WORKER_TOKEN` as described in `web/.env.example`.
 
 Do the first run with a song in the queue. The workflow's cache is saved once, by the first successful run, and never updated after that. If the queue was empty, the model is missing from the cache and is downloaded again on every run. To reset it, delete the cache under **Actions → Caches**.
 

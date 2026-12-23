@@ -3,12 +3,13 @@ import "server-only";
 const WORKFLOW = "https://api.github.com/repos/ira7bar/karaoke_haper/actions/workflows/karaoke-worker.yml/dispatches";
 
 // A song takes 3 to 6 minutes, so this stays within the workflow's 45-minute limit.
+// If more are waiting, the workflow starts another run.
 const MAX_SONGS = "6";
 
 /** An error whose message is safe and useful to show to the admin. */
 export class GitHubError extends Error {}
 
-/** Start the worker on the songs marked as selected, instead of waiting for the hourly schedule. */
+/** Start the worker on the songs marked as selected. */
 export async function startWorker(): Promise<void> {
   const token = process.env.GITHUB_WORKER_TOKEN?.trim();
   if (!token) {
