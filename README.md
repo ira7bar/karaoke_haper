@@ -2,6 +2,8 @@
 
 People submit a song on a web page. A scheduled GitHub Actions job removes the vocals, draws the lyrics on a still image, and uploads the video to YouTube as **private**. An admin watches it and publishes it with one click.
 
+[Privacy policy](PRIVACY.md)
+
 ```
 web/ (Next.js) ──► Supabase table karaoke_songs ◄── worker/ (Python, GitHub Actions)
      /  submit, see the queue                            yt-dlp → audio-separator → Pillow → ffmpeg
@@ -47,9 +49,10 @@ grant execute on function public.claim_next_karaoke_song(text) to service_role;
 
 1. In [Google Cloud Console](https://console.cloud.google.com), create a project and enable **YouTube Data API v3**.
 2. Set up the **OAuth consent screen** as External, and add the scope `https://www.googleapis.com/auth/youtube`.
-3. Publish the app so its status is **In production**. While it is in *Testing*, tokens stop working after 7 days. You will see an "unverified app" warning when you sign in; for your own account you can continue past it.
-4. Under **Credentials**, create an **OAuth client ID** of type **Desktop app** and download its JSON as `client_secrets.json`.
-5. On a computer with a browser:
+3. Under **Branding**, fill in a home page, a privacy policy link and their domain; **Publish app** can stay disabled without them. This repository's page, its `PRIVACY.md` and `github.com` will do. Leave the logo empty.
+4. Publish the app so its status is **In production**. While it is in *Testing*, tokens stop working after 7 days. You will see an "unverified app" warning when you sign in; for your own account you can continue past it.
+5. Under **Credentials**, create an **OAuth client ID** of type **Desktop app** and download its JSON as `client_secrets.json`.
+6. On a computer with a browser:
 
    ```bash
    python3.11 -m venv .venv
