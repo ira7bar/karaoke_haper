@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { AdminSong } from "@/lib/types";
+import AutoApprove from "./AutoApprove";
 import EditSong from "./EditSong";
 import Reports from "./Reports";
 
@@ -51,6 +52,7 @@ export default function AdminPanel() {
         <button onClick={signOut}>Sign out</button>
       </header>
       {error && <p className="message error" role="alert">{error}</p>}
+      <AutoApprove />
       {songs === null ? (
         !error && <p className="muted">Loading…</p>
       ) : (

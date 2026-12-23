@@ -78,3 +78,19 @@ def upload_private(credentials: Credentials, video: Path, title: str, descriptio
         raise SongError(f"YouTube upload failed ({exc.status_code}): {exc.reason}") from exc
     log.info("Uploaded as video %s", response["id"])
     return response["id"]
+
+
+def make_public(credentials: Credentials, video_id: str) -> bool:
+    """Publish a video we just uploaded. On failure it stays private, for an admin to review."""
+    youtube = build("youtube", "v3", credentials=credentials, cache_discovery=False)
+    body = {"id": video_id, "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}}
+    try:
+        response = youtube.videos().update(part="status", body=body).execute(num_retries=3)
+    except (HttpError, GoogleAuthError, OSError) as exc:
+        log.warning("Could not publish video %s: %s", video_id, exc)
+        return False
+    if response.get("status", {}).get("privacyStatus") != "public":
+        log.warning("YouTube kept video %s private", video_id)
+        return False
+    log.info("Published video %s", video_id)
+    return True

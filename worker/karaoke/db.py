@@ -96,6 +96,17 @@ class Database:
                 log.warning("Update failed (attempt %d), retrying: %s", attempt, exc)
                 time.sleep(2**attempt)
 
+    def auto_approve(self) -> bool:
+        """Whether an admin turned on auto-approve. Any problem means no: the video then waits for review."""
+        params = {"id": "eq.1", "select": "auto_approve_until"}
+        try:
+            rows = self._request("GET", "/rest/v1/karaoke_settings", params=params).json()
+        except requests.RequestException as exc:
+            log.warning("Auto-approve is off; its setting could not be read: %s", exc)
+            return False
+        until = rows[0]["auto_approve_until"] if rows else None
+        return bool(until) and datetime.fromisoformat(until) > datetime.now(timezone.utc)
+
     def mark_failed(self, song_id: str, message: str) -> None:
         self.update_song(song_id, status="failed", error_message=message[:MAX_ERROR_LENGTH])
 
@@ -135,6 +146,17 @@ class Database:
             f"{self.cfg.supabase_url}/storage/v1/object/public/{bucket}/{song_id}.jpg"
             f"?v={int(time.time())}"
         )
+
+    def delete_audio(self, song_id: str) -> None:
+        """Best effort, like the website after an approval."""
+        try:
+            self._request(
+                "DELETE",
+                f"/storage/v1/object/{self.cfg.audio_bucket}",
+                json={"prefixes": [f"{song_id}.{ext}" for ext in AUDIO_EXTENSIONS]},
+            )
+        except requests.RequestException as exc:
+            log.warning("Could not delete the audio of song %s: %s", song_id, exc)
 
     def download_manual_audio(self, song_id: str, dest_dir: Path) -> Path | None:
         """Manual upload hook: use <audio bucket>/<song id>.<ext> if an admin put one there."""

@@ -19,6 +19,8 @@ web/ (Next.js) ──► Supabase table karaoke_songs ◄── worker/ (Python,
 | `rejected` | Declined. The private video stays on YouTube until you delete it there |
 | `failed` | See the error in `/admin` |
 
+**Auto-approve** in `/admin` publishes new videos without a review, and turns itself off after 12 hours. The worker checks it after each upload. If publishing fails, the video waits for review as usual.
+
 ## Before you start
 
 - **YouTube's API audit.** YouTube locks videos as private when they are uploaded through an API project that was created after 28 July 2020 and has not passed its audit. Until your project passes, uploads work but **Approve cannot make them public**, and `/admin` tells you so. Apply with the [audit form](https://support.google.com/youtube/contact/yt_api_form). Until then you can download a finished video and upload it by hand in YouTube Studio.
@@ -28,7 +30,7 @@ web/ (Next.js) ──► Supabase table karaoke_songs ◄── worker/ (Python,
 ## 1. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste `supabase/migrations/001_karaoke_queue.sql`, and run it once. Then do the same with `002_reports.sql`, for bug reports, and create a private `karaoke-reports` bucket for their images.
+2. Open **SQL Editor**, paste `supabase/migrations/001_karaoke_queue.sql`, and run it once. Then do the same with `002_reports.sql`, for bug reports, and create a private `karaoke-reports` bucket for their images. Finally run `003_settings.sql`, for auto-approve.
 3. In the project's API settings, copy the project URL and the **service role** key (or a newer `sb_secret_...` key). This key bypasses all access rules, so never put it in browser code.
 4. Under **Storage**, create two buckets:
    - `karaoke-previews`, **public**: preview images for `/admin`. Without it, previews are skipped.

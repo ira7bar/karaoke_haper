@@ -89,15 +89,18 @@ def process_song(song: dict, db: Database, credentials, cfg: Config) -> None:
         description = f"אפשר להוסיף שירים לערוץ\n{cfg.site_url}"
         video_id = youtube.upload_private(credentials, mp4, video_title, description, song["language"])
         video_url = f"https://www.youtube.com/watch?v={video_id}"
+        published = db.auto_approve() and youtube.make_public(credentials, video_id)
         db.update_song(
             song["id"],
-            status="uploaded_private",
+            status="approved" if published else "uploaded_private",
             youtube_video_id=video_id,
             youtube_url=video_url,
             preview_image_url=preview_url,
             error_message=None,
         )
-        notify.email_ready_for_review(cfg, title, source.artist, video_url)
+        if published:
+            db.delete_audio(song["id"])
+        notify.email_new_video(cfg, title, source.artist, video_url, published)
     finally:
         cleanup(work_dir, cfg)
 

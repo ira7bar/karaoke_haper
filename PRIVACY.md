@@ -6,7 +6,7 @@ This app runs the קריוקי חאפר karaoke queue. It makes karaoke videos a
 
 The app uses YouTube API Services. Only the channel's owner signs in with Google. Visitors who request songs never do.
 
-With the owner's permission, the app uploads videos to that channel, reads the privacy status of those videos, and makes a video public when an admin approves it. It uses Google data for nothing else, and does not sell it or share it with anyone.
+With the owner's permission, the app uploads videos to that channel, reads the privacy status of those videos, and makes a video public when an admin approves it or has turned on automatic approval. It uses Google data for nothing else, and does not sell it or share it with anyone.
 
 The owner's sign-in token is stored as a secret with the services that run the app. The owner can withdraw access at any time in their [Google security settings](https://security.google.com/settings/security/permissions).
 
