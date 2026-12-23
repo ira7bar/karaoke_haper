@@ -34,23 +34,23 @@ export default function AdminPanel() {
   return (
     <>
       <header className="bar">
-        <h1>ניהול</h1>
-        <button onClick={refresh}>רענון</button>
-        <button onClick={signOut}>יציאה</button>
+        <h1>Admin</h1>
+        <button onClick={refresh}>Refresh</button>
+        <button onClick={signOut}>Sign out</button>
       </header>
       {error && <p className="message error" role="alert">{error}</p>}
       {songs === null ? (
-        !error && <p className="muted">טוען…</p>
+        !error && <p className="muted">Loading…</p>
       ) : (
         <>
           <section>
-            <h2>ממתינים לאישור ({review.length})</h2>
-            {review.length === 0 && <p className="muted">אין סרטונים לאישור.</p>}
+            <h2>Waiting for approval ({review.length})</h2>
+            {review.length === 0 && <p className="muted">No videos to review.</p>}
             {review.map((song) => <SongCard key={song.id} song={song} onChanged={refresh} />)}
           </section>
           <section>
-            <h2>נכשלו ({failed.length})</h2>
-            {failed.length === 0 && <p className="muted">אין שירים שנכשלו.</p>}
+            <h2>Failed ({failed.length})</h2>
+            {failed.length === 0 && <p className="muted">No failed songs.</p>}
             {failed.map((song) => <SongCard key={song.id} song={song} onChanged={refresh} />)}
           </section>
         </>
@@ -59,11 +59,9 @@ export default function AdminPanel() {
   );
 }
 
-const SOURCE_LABEL: Record<string, string> = { shironet: "שירונט", manual: "הוזנו ידנית", fallback: "לא נמצאו" };
-
 function LyricsSource({ source }: { source: string | null }) {
-  if (!source?.startsWith("https://shironet.mako.co.il/")) return source ? (SOURCE_LABEL[source] ?? source) : "אין עדיין";
-  return <a href={source} target="_blank" rel="noreferrer">הקישור שנשלח לשירונט</a>;
+  if (!source?.startsWith("https://shironet.mako.co.il/")) return source ?? "none yet";
+  return <a href={source} target="_blank" rel="noreferrer">submitted Shironet link</a>;
 }
 
 function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promise<void> }) {
@@ -90,35 +88,35 @@ function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promi
         {song.artist && <bdi className="artist">{song.artist}</bdi>}
       </h3>
       <p className="hint">
-        ניסיונות: {song.attempts}. מילים: <LyricsSource source={song.lyrics_source} />. מזהה: <code dir="ltr">{song.id}</code>
+        Attempts: {song.attempts}. Lyrics: <LyricsSource source={song.lyrics_source} />. ID: <code>{song.id}</code>
       </p>
       {song.status === "failed" && (
-        <p className="message error" dir="auto">{song.error_message ?? "לא נשמרה הודעת שגיאה."}</p>
+        <p className="message error" dir="auto">{song.error_message ?? "No error message was recorded."}</p>
       )}
       {song.preview_image_url && (
-        <img width={960} height={540} src={song.preview_image_url} alt="תצוגה מקדימה של דף המילים" loading="lazy" />
+        <img width={960} height={540} src={song.preview_image_url} alt="Preview of the lyrics image" loading="lazy" />
       )}
       {song.lyrics_text ? (
         <details open={!song.preview_image_url}>
-          <summary>מילים</summary>
+          <summary>Lyrics</summary>
           <pre dir="auto">{song.lyrics_text}</pre>
         </details>
       ) : (
-        <p className="hint">אין מילים{song.status === "uploaded_private" && ", ולכן בסרטון מופיעה רק הכותרת"}.</p>
+        <p className="hint">No lyrics{song.status === "uploaded_private" && ", so the video shows only the title"}.</p>
       )}
       <div className="actions">
         {song.status === "uploaded_private" && (
           <button className="primary" disabled={!!busy} onClick={() => run("approve")}>
-            {busy === "approve" ? "מפרסם…" : "אישור ופרסום"}
+            {busy === "approve" ? "Publishing…" : "Approve"}
           </button>
         )}
-        <button disabled={!!busy} onClick={() => run("retry")}>ניסיון נוסף</button>
-        <button disabled={!!busy} onClick={() => run("reject")}>דחייה</button>
+        <button disabled={!!busy} onClick={() => run("retry")}>Retry</button>
+        <button disabled={!!busy} onClick={() => run("reject")}>Reject</button>
         {song.youtube_url && (
-          <a href={song.youtube_url} target="_blank" rel="noreferrer">צפייה ביוטיוב</a>
+          <a href={song.youtube_url} target="_blank" rel="noreferrer">Open on YouTube</a>
         )}
         {song.source_url && (
-          <a href={song.source_url} target="_blank" rel="noreferrer">המקור</a>
+          <a href={song.source_url} target="_blank" rel="noreferrer">Original</a>
         )}
       </div>
       {error && <p className="message error" role="alert">{error}</p>}

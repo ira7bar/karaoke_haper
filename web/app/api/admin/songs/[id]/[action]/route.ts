@@ -31,8 +31,8 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 export async function POST(_request: Request, { params }: { params: Promise<{ id: string; action: string }> }) {
   const { id, action } = await params;
   try {
-    if (!(await isAdmin())) return fail(401, "צריך להיכנס מחדש.");
-    if (!UUID.test(id) || !Object.hasOwn(ACTIONS, action)) return fail(404, "לא נמצא.");
+    if (!(await isAdmin())) return fail(401, "Sign in first.");
+    if (!UUID.test(id) || !Object.hasOwn(ACTIONS, action)) return fail(404, "Not found.");
     const { from, changes } = ACTIONS[action];
 
     if (action === "approve") {
@@ -43,7 +43,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
         .maybeSingle();
       if (error) throw error;
       if (song?.status !== "uploaded_private" || !song.youtube_video_id) {
-        return fail(409, "השיר כבר לא ממתין לאישור. כדאי לרענן את הרשימה.");
+        return fail(409, "This song is no longer waiting for approval. Refresh the list.");
       }
       await makeVideoPublic(song.youtube_video_id);
     }
@@ -56,7 +56,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       .in("status", from)
       .select("id");
     if (error) throw error;
-    if (data.length === 0) return fail(409, "מצב השיר השתנה בינתיים. כדאי לרענן את הרשימה.");
+    if (data.length === 0) return fail(409, "This song has already changed. Refresh the list.");
 
     console.info(`[admin] ${action} ${id}`);
     if (action !== "retry") await deleteAudio(id);

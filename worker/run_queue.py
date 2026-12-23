@@ -62,7 +62,7 @@ def get_source_audio(song: dict, work_dir: Path, db: Database, cfg: Config) -> a
         return audio.download_youtube(song["source_url"], work_dir, cfg)
     raise SongError(
         "No audio file or YouTube link was given. Submit the song again with an audio file, or "
-        f"upload it to the '{cfg.audio_bucket}' storage bucket as {song['id']}.mp3 and press Retry (ניסיון נוסף)."
+        f"upload it to the '{cfg.audio_bucket}' storage bucket as {song['id']}.mp3 and press Retry."
     )
 
 

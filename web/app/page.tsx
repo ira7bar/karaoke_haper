@@ -50,8 +50,7 @@ export default function QueuePage() {
 
   return (
     <>
-      <h1>קריוקי חאפר</h1>
-      <p className="tagline" lang="en">Half-assed Karaoke</p>
+      <h1 className="brand">קריוקי חאפר</h1>
       <SubmitForm onQueued={refresh} />
       {error && <p className="message error" role="alert">{error}</p>}
       {songs === null ? (

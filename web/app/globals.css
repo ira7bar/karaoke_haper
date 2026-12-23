@@ -29,7 +29,7 @@ h3 { margin: 0; font-size: 1.15rem; overflow-wrap: anywhere; }
 p { margin: 0; }
 a { color: inherit; }
 
-.tagline { margin-bottom: 1.75rem; }
+.brand { margin-bottom: 1.75rem; }
 .muted, .hint { color: var(--muted); }
 .hint { font-size: 0.9rem; }
 .hint code { overflow-wrap: anywhere; }
@@ -86,6 +86,7 @@ pre {
 
 /* Song title in orange over the artist in black, as in the videos. */
 .songs .name bdi, h3 bdi { display: block; text-align: right; }
+[dir="ltr"] h3 bdi { text-align: left; }
 .title { color: var(--title); font-weight: bold; }
 h3 .artist { font-size: 1rem; }
 

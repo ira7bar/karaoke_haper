@@ -10,8 +10,6 @@ web/ (Next.js) ──► Supabase table karaoke_songs ◄── worker/ (Python,
      /admin  approve, reject, retry ──► YouTube ◄── private upload
 ```
 
-The site is in Hebrew. In this guide, **Approve** is the button אישור ופרסום, **Reject** is דחייה, and **Retry** is ניסיון נוסף.
-
 | Status | Meaning |
 | --- | --- |
 | `pending` | Waiting for the worker |

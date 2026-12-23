@@ -8,7 +8,7 @@ export async function POST(request: Request) {
     if (typeof password !== "string" || !checkPassword(password)) {
       console.warn("[admin] failed login");
       await new Promise((resolve) => setTimeout(resolve, 1000)); // slow down guessing
-      return fail(401, "סיסמה שגויה.");
+      return fail(401, "Wrong password.");
     }
     await startSession();
     return NextResponse.json({ ok: true });

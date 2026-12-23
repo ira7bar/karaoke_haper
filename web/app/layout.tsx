@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "קריוקי חאפר",
-  description: "Half-assed Karaoke. מבקשים שיר ומקבלים גרסת קריוקי.",
+  description: "מבקשים שיר ומקבלים גרסת קריוקי.",
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff" };
