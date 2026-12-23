@@ -17,13 +17,13 @@ from .lyrics import Lyrics
 log = logging.getLogger("karaoke.render")
 
 WIDTH, HEIGHT = 1920, 1080
-MARGIN = 60
-COLUMN_GAP = 60
+MARGIN = 80
+COLUMN_GAP = 90
 MAX_COLUMNS = 4
 LYRICS_TOP = 220
 LYRICS_WEIGHT = 500
-LINE_HEIGHT = 1.25
-VERSE_GAP = 0.6  # of a line
+LINE_HEIGHT = 1.32
+VERSE_GAP = 0.75  # of a line
 MAX_SIZE, SMALL_SIZE, MIN_SIZE = 80, 44, 24
 KEEP_SIZE = 0.92  # give up at most 8% of the text size to keep verses whole
 TEXT_COLOR = "#111111"
