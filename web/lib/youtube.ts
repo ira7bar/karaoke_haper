@@ -47,6 +47,13 @@ function getClient(token: Record<string, any>) {
   const id = String(client.client_id ?? "").trim();
   const secret = String(client.client_secret ?? "").trim();
   if (!id || !secret) throw new YouTubeError(`${source} must contain both client_id and client_secret.`);
+  // Check the shape first: a swapped pair must never show the secret in an error message.
+  if (!/^\d+-\w+\.apps\.googleusercontent\.com$/.test(id)) {
+    const hint = id.startsWith("GOCSPX-")
+      ? "client_id holds the secret. The two values are swapped."
+      : "client_id must look like 1234-abcd.apps.googleusercontent.com.";
+    throw new YouTubeError(`Fix ${source}: ${hint} Then redeploy.`);
+  }
   return { source, id, secret };
 }
 
@@ -66,10 +73,9 @@ async function getAccessToken(): Promise<string> {
   const data = await response.json();
   if (!response.ok) {
     console.error(`[youtube] token refresh failed: ${data.error} ${data.error_description ?? ""}`);
-    // The last characters are enough to compare with Google Cloud, which shows the same ones.
     const fix =
       data.error === "invalid_client"
-        ? `Fix ${client.source}. It has the ID ${client.id} and a ${client.secret.length}-character secret ending in ${client.secret.slice(-4)}.`
+        ? `Fix ${client.source}. The client ID used was ${client.id}.`
         : data.error === "unauthorized_client"
           ? "The refresh token was made with a different client ID. Fix YT_TOKEN_JSON."
           : "The refresh token expired or was revoked. Fix YT_TOKEN_JSON.";
