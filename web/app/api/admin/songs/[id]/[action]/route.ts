@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { deleteAudio } from "@/lib/audio-storage";
 import { isAdmin } from "@/lib/auth";
 import { fail, serverError } from "@/lib/http";
+import { REQUEUE } from "@/lib/queue";
 import { supabase } from "@/lib/supabase";
 import type { Status } from "@/lib/types";
 import { makeVideoPublic, YouTubeError } from "@/lib/youtube";
@@ -11,19 +12,7 @@ type Action = { from: Status[]; changes: Record<string, unknown> };
 const ACTIONS: Record<string, Action> = {
   approve: { from: ["uploaded_private"], changes: { status: "approved", error_message: null } },
   reject: { from: ["uploaded_private", "failed"], changes: { status: "rejected" } },
-  retry: {
-    from: ["uploaded_private", "failed"],
-    // The worker makes a new video, so forget the old one.
-    changes: {
-      status: "pending",
-      error_message: null,
-      youtube_video_id: null,
-      youtube_url: null,
-      preview_image_url: null,
-      locked_by: null,
-      locked_at: null,
-    },
-  },
+  retry: { from: ["uploaded_private", "failed"], changes: REQUEUE },
 };
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

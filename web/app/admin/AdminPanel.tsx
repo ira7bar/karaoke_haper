@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { AdminSong } from "@/lib/types";
+import EditSong from "./EditSong";
 import Reports from "./Reports";
 
 export default function AdminPanel() {
@@ -74,6 +75,7 @@ export default function AdminPanel() {
 
 function Queue({ songs, onChanged }: { songs: AdminSong[]; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = useState("");
+  const [editing, setEditing] = useState("");
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const waiting = songs.filter((song) => song.status === "pending");
 
@@ -106,7 +108,13 @@ function Queue({ songs, onChanged }: { songs: AdminSong[]; onChanged: () => Prom
                 {song.status === "pending" && song.locked_by === "selected" && <small>Selected, will be made soon</small>}
               </span>
               {song.status === "pending" && (
-                <button disabled={!!busy} onClick={() => make(song.id)}>{busy === song.id ? "Starting…" : "Make"}</button>
+                <div className="actions">
+                  <button onClick={() => setEditing(editing === song.id ? "" : song.id)}>{editing === song.id ? "Cancel" : "Edit"}</button>
+                  <button disabled={!!busy} onClick={() => make(song.id)}>{busy === song.id ? "Starting…" : "Make"}</button>
+                </div>
+              )}
+              {song.status === "pending" && editing === song.id && (
+                <EditSong song={song} onDone={async () => { setEditing(""); await onChanged(); }} />
               )}
             </li>
           ))}
@@ -123,12 +131,14 @@ function Queue({ songs, onChanged }: { songs: AdminSong[]; onChanged: () => Prom
 }
 
 function LyricsSource({ source }: { source: string | null }) {
-  if (!source?.startsWith("https://shironet.mako.co.il/")) return source ?? "none yet";
-  return <a href={source} target="_blank" rel="noreferrer">submitted Shironet link</a>;
+  const link = source?.match(/https:\/\/shironet\.mako\.co\.il\/\S+/)?.[0];
+  if (!link) return source ?? "none yet";
+  return <>{source !== link && "edited, from the "}<a href={link} target="_blank" rel="noreferrer">submitted Shironet link</a></>;
 }
 
 function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = useState("");
+  const [editing, setEditing] = useState(false);
   const [error, setError] = useState("");
 
   async function run(action: "approve" | "reject" | "retry") {
@@ -173,6 +183,7 @@ function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promi
             {busy === "approve" ? "Publishing…" : "Approve"}
           </button>
         )}
+        <button disabled={!!busy} onClick={() => setEditing(!editing)}>{editing ? "Cancel edit" : "Edit"}</button>
         <button disabled={!!busy} onClick={() => run("retry")}>Retry</button>
         <button disabled={!!busy} onClick={() => run("reject")}>Reject</button>
         {song.youtube_url && (
@@ -182,6 +193,7 @@ function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promi
           <a href={song.source_url} target="_blank" rel="noreferrer">Original</a>
         )}
       </div>
+      {editing && <EditSong song={song} onDone={onChanged} />}
       {error && <p className="message error" role="alert">{error}</p>}
     </article>
   );

@@ -5,24 +5,6 @@ const VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos";
 /** An error whose message is safe and useful to show to the admin. */
 export class YouTubeError extends Error {}
 
-/** Turn a pasted link into a plain watch URL. Returns null if it is not a YouTube video. */
-export function canonicalYouTubeUrl(input: string): string | null {
-  let url: URL;
-  try {
-    url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
-  } catch {
-    return null;
-  }
-  const parts = url.pathname.split("/").filter(Boolean);
-  let id: string | null | undefined;
-  if (url.hostname === "youtu.be") {
-    id = parts[0];
-  } else if (/^((www|m|music)\.)?youtube\.com$/.test(url.hostname)) {
-    id = parts[0] === "watch" ? url.searchParams.get("v") : /^(shorts|live|embed)$/.test(parts[0] ?? "") ? parts[1] : null;
-  }
-  return id && /^[\w-]{11}$/.test(id) ? `https://www.youtube.com/watch?v=${id}` : null;
-}
-
 function parseEnvJson(name: string): Record<string, any> {
   // Pasting through a phone or a notes app often turns straight quotes into curly ones.
   const value = (process.env[name] ?? "").trim().replace(/[\u201c\u201d\u201e\u05f4]/g, '"');

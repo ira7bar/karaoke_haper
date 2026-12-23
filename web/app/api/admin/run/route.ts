@@ -2,11 +2,8 @@ import { NextResponse } from "next/server";
 import { isAdmin } from "@/lib/auth";
 import { GitHubError, startWorker } from "@/lib/github";
 import { fail, readJson, serverError } from "@/lib/http";
+import { SELECTED } from "@/lib/queue";
 import { supabase } from "@/lib/supabase";
-
-// The worker makes pending songs with this in locked_by first. Marking the rows, instead of
-// naming them in the run, means quick presses are never lost: GitHub queues only one run.
-const SELECTED = "selected";
 
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 

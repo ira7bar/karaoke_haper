@@ -21,7 +21,8 @@ HEADERS = {
 @dataclass
 class Lyrics:
     text: str | None
-    source: str  # 'shironet' | 'manual' | 'fallback' | the Shironet link that was submitted
+    # 'shironet' | 'manual' | 'fallback' | the submitted Shironet link | 'edited', or 'edited <link>'
+    source: str
     credits: list[str] = field(default_factory=list)  # such as 'מילים: ...'
 
 
@@ -126,6 +127,12 @@ def get_lyrics(song: dict, title: str, artist: str | None) -> Lyrics:
     # 'manual' on the row means these exact lyrics were already chosen; keep them.
     if stored and song.get("lyrics_source") == "manual":
         return Lyrics(stored, "manual")
+    # An admin edited lyrics that came from Shironet: keep the text, and look up only the credits.
+    source = song.get("lyrics_source") or ""
+    if stored and source.startswith("edited"):
+        link = canonical_shironet_url(source.removeprefix("edited"))
+        found = fetch_shironet(title, artist, link)
+        return Lyrics(stored, source, found.credits if found else [])
     # A submitted link names the exact page, so never replace it with a search result.
     link = canonical_shironet_url(song.get("lyrics_source"))
     if link or song["language"] == "he":

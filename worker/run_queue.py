@@ -55,9 +55,11 @@ def get_source_audio(song: dict, work_dir: Path, db: Database, cfg: Config) -> a
         seconds = video.get_duration(manual)
         if seconds > cfg.max_duration_seconds:
             raise SongError(f"The audio is {seconds:.0f}s long; the limit is {cfg.max_duration_seconds}s")
+        if song.get("title"):  # from an earlier attempt, or edited by an admin
+            return audio.SourceAudio(manual, song["title"], song.get("artist"))
         name = audio.fetch_youtube_title(song["source_url"]) if song.get("source_url") else None
         title, artist = audio.split_title(name or song["query_text"])
-        return audio.SourceAudio(manual, song.get("title") or title, song.get("artist") or artist)
+        return audio.SourceAudio(manual, title, artist)
     if song.get("source_url"):
         return audio.download_youtube(song["source_url"], work_dir, cfg)
     raise SongError(

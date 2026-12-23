@@ -75,29 +75,60 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
   const [lyrics, setLyrics] = useState("");
   const audioInput = useRef<HTMLInputElement>(null);
   const filledName = useRef("");
+  const found = useRef({ lyrics: "", link: "", byLink: false });
+  const [finding, setFinding] = useState(false);
+  const [findError, setFindError] = useState("");
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
+  /** Lyrics found for one song must not stay behind when the name changes to another. */
+  function changeQuery(value: string) {
+    setQuery(value);
+    setFindError("");
+    if (found.current.lyrics && lyrics === found.current.lyrics) setLyrics("");
+    if (found.current.link && lyricsLink === found.current.link) setLyricsLink("");
+  }
+
+  async function find() {
+    if (lyrics.trim() && lyrics !== found.current.lyrics && !confirm("להחליף את המילים שכבר כתובות?")) return;
+    setFinding(true);
+    setFindError("");
+    try {
+      // A link that a search by name filled in is not the visitor's choice, so search again.
+      const link = lyricsLink === found.current.link && !found.current.byLink ? "" : lyricsLink;
+      const result = await api<{ lyrics: string; link: string }>("/api/lyrics", { query, link });
+      found.current = { ...result, byLink: !!link };
+      setLyrics(found.current.lyrics);
+      setLyricsLink(found.current.link);
+    } catch (cause) {
+      setFindError((cause as Error).message);
+    } finally {
+      setFinding(false);
+    }
+  }
 
   /** Fill in the name from the file, but never replace something the visitor typed. */
   function fillName(file: File | undefined) {
     if (!file || (query.trim() && query !== filledName.current)) return;
     filledName.current = songNameFromFile(file.name);
-    setQuery(filledName.current);
+    changeQuery(filledName.current);
   }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const file = audioInput.current?.files?.[0];
-    setBusy(file ? "מעלה את הקובץ…" : "מוסיף…");
+    if (!file) return;
+    setBusy("מעלה את הקובץ…");
     setMessage(null);
     try {
-      const audioId = file ? await uploadAudio(file) : null;
+      const audioId = await uploadAudio(file);
       setBusy("מוסיף…");
       await api("/api/songs", { query, language, lyricsLink, lyrics, audioId });
       if (audioInput.current) audioInput.current.value = "";
       setQuery("");
       setLyricsLink("");
       setLyrics("");
+      found.current = { lyrics: "", link: "", byLink: false };
       setMessage({ text: "השיר נוסף לתור.", ok: true });
       await onQueued();
     } catch (cause) {
@@ -109,27 +140,25 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
 
   return (
     <form className="panel" onSubmit={submit}>
-      <label htmlFor="query">קישור ליוטיוב או שם השיר</label>
+      <label htmlFor="query">מבצע ושם השיר</label>
       <input
-        id="query" dir="auto" required maxLength={200} autoComplete="off" aria-describedby="query-hint"
-        value={query} onChange={(event) => setQuery(event.target.value)}
+        id="query" dir="auto" required disabled={finding} maxLength={200} autoComplete="off" aria-describedby="query-hint"
+        value={query} onChange={(event) => changeQuery(event.target.value)}
       />
       <p id="query-hint" className="hint">
-        שם שיר כותבים כך: מבצע - שיר. אפשר להשאיר ריק ולבחור קובץ, והשם יועתק ממנו.
+        כותבים כך: מבצע - שיר. אפשר להשאיר ריק ולבחור קובץ, והשם יועתק ממנו.
       </p>
 
       <label htmlFor="audio">קובץ שמע</label>
       <input
-        ref={audioInput} id="audio" type="file" aria-describedby="audio-hint"
+        ref={audioInput} id="audio" type="file" required disabled={finding} aria-describedby="audio-hint"
         onChange={(event) => fillName(event.target.files?.[0])}
         accept={["audio/*", ...Object.keys(AUDIO_TYPES).map((extension) => `.${extension}`)].join(",")}
       />
       <p id="audio-hint" className="hint">
-        השיר המקורי, עד 10 דקות. קישור ליוטיוב בלי קובץ כנראה לא יעבוד.
+        השיר המקורי, עד 10 דקות.
         <br />
-        אפשר להיעזר בשירות
-        <br />
-        <bdi dir="ltr">YouTube to MP3</bdi>
+        אפשר להיעזר בשירות <bdi dir="ltr">YouTube to MP3</bdi> כלשהו (נא להקפיד על איכות גבוהה)
       </p>
 
       <label htmlFor="language">שפה</label>
@@ -139,26 +168,32 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
         <option value="other">אחרת</option>
       </select>
 
+      <label htmlFor="lyrics">מילים (לא חובה)</label>
+      <button type="button" className="find" disabled={!!busy || finding} onClick={find}>
+        {finding ? "מחפש…" : "חיפוש בשירונט"}
+      </button>
+      {findError && <p className="message error" role="alert">{findError}</p>}
+      <textarea
+        id="lyrics" dir="auto" rows={lyrics ? 14 : 4} maxLength={10_000} aria-describedby="lyrics-hint"
+        value={lyrics} onChange={(event) => setLyrics(event.target.value)}
+      />
+      <p id="lyrics-hint" className="hint">
+        {lyrics
+          ? "כדאי לעבור על המילים ולתקן אם צריך. כך הן יופיעו בסרטון."
+          : language === "he"
+            ? "אם זה נשאר ריק, נחפש את המילים כשנכין את השיר."
+            : "בשירים שלא בעברית צריך להדביק את המילים כאן."}
+      </p>
       <details>
-        <summary>הוספת מילים (לא חובה)</summary>
-        <p className="hint">
-          {language === "he"
-            ? "אנחנו מחפשים את המילים בשירונט. אם יש כמה שירים באותו שם, כדאי להוסיף קישור."
-            : "אנחנו מחפשים מילים רק לשירים בעברית, אז כאן צריך להוסיף אותן."}
-        </p>
+        <summary>נמצא שיר אחר? אפשר לחפש לפי קישור</summary>
         <label htmlFor="lyrics-link">קישור לשיר בשירונט</label>
         <input
           id="lyrics-link" dir="ltr" inputMode="url" maxLength={500} autoComplete="off"
           value={lyricsLink} onChange={(event) => setLyricsLink(event.target.value)}
         />
-        <label htmlFor="lyrics">או להדביק את המילים</label>
-        <textarea
-          id="lyrics" dir="auto" rows={8} maxLength={10_000}
-          value={lyrics} onChange={(event) => setLyrics(event.target.value)}
-        />
       </details>
 
-      <button type="submit" className="primary" disabled={!!busy}>{busy || "הוספה לתור"}</button>
+      <button type="submit" className="primary" disabled={!!busy || finding}>{busy || "הוספה לתור"}</button>
       {message && (
         <p className={message.ok ? "message" : "message error"} role={message.ok ? "status" : "alert"}>
           {message.text}

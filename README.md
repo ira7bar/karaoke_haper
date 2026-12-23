@@ -153,11 +153,13 @@ Do the first run with a song in the queue. The workflow's cache is saved once, b
 
 ## How lyrics are chosen
 
-1. If `lyrics_source` is `manual`, the stored `lyrics_text` is used as is.
-2. If a Shironet link was submitted, that page is opened, in any language. The link is kept in `lyrics_source`, so **Retry** uses it again.
-3. With no link, Shironet is searched by title and artist, for Hebrew songs only.
-4. Otherwise the lyrics pasted with the request are used, and marked `manual` unless there is a link.
-5. With none of these, the video shows only the title, and `/admin` says so.
+The person adding a song can look the words up on Shironet, and fix them, before sending it. The worker then goes by `lyrics_source`:
+
+1. `manual`: the stored `lyrics_text` is used as is.
+2. `edited`, with or without a Shironet link: the words were checked or changed on the form or in `/admin`. They are used as is, and only the credits are looked up.
+3. A Shironet link: that page is opened, in any language. **Retry** uses it again.
+4. Otherwise Shironet is searched by title and artist, for Hebrew songs only.
+5. If nothing is found, the video shows only the title, and `/admin` says so.
 
 Writer and composer credits appear on the image only when the lyrics came from Shironet. Shironet uses bot protection and may refuse some requests; the worker logs that and falls back.
 
@@ -181,7 +183,7 @@ Cookies expire, so this may need repeating. If it keeps failing, add the audio b
 
 ### Adding audio by hand
 
-People can attach audio when they submit a song. To add it to an existing request instead, copy the song's ID from `/admin`, upload the file to the `karaoke-audio` bucket as `<id>.mp3` (or `.m4a`, `.wav`, `.flac`, `.ogg`, `.opus`), and press **Retry**. Attached audio takes priority over the YouTube link, and is deleted when the song is approved or rejected.
+Every song is submitted with an audio file. The form does not take YouTube links, because YouTube blocks downloads from GitHub. To add it to an existing request instead, copy the song's ID from `/admin`, upload the file to the `karaoke-audio` bucket as `<id>.mp3` (or `.m4a`, `.wav`, `.flac`, `.ogg`, `.opus`), and press **Retry**. Attached audio takes priority over the YouTube link, and is deleted when the song is approved or rejected.
 
 ### `invalid_grant`
 
