@@ -59,6 +59,11 @@ export default function AdminPanel() {
   );
 }
 
+function LyricsSource({ source }: { source: string | null }) {
+  if (!source?.startsWith("https://shironet.mako.co.il/")) return source ?? "none yet";
+  return <a href={source} target="_blank" rel="noreferrer">submitted Shironet link</a>;
+}
+
 function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promise<void> }) {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -83,7 +88,7 @@ function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promi
         {song.artist && <bdi className="muted">{song.artist}</bdi>}
       </h3>
       <p className="hint">
-        Attempts: {song.attempts}. Lyrics: {song.lyrics_source ?? "none yet"}. ID: <code>{song.id}</code>
+        Attempts: {song.attempts}. Lyrics: <LyricsSource source={song.lyrics_source} />. ID: <code>{song.id}</code>
       </p>
       {song.status === "failed" && (
         <p className="message error" dir="auto">{song.error_message ?? "No error message was recorded."}</p>

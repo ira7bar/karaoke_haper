@@ -56,7 +56,7 @@ input, select, textarea, button {
   background: var(--bg);
 }
 input, select, textarea { width: 100%; border-color: #7a70ad; }
-textarea { resize: vertical; margin-top: 0.4rem; }
+textarea { resize: vertical; }
 
 button { background: transparent; border-color: #7a70ad; cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--text); }
@@ -72,6 +72,7 @@ form .primary { margin-top: 0.4rem; justify-self: start; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 summary { cursor: pointer; padding: 0.25rem 0; }
+form details > label { display: block; margin: 0.75rem 0 0.4rem; }
 
 pre {
   margin: 0.5rem 0 0;

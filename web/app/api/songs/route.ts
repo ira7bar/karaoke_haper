@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { fail, readJson, serverError } from "@/lib/http";
 import { supabase } from "@/lib/supabase";
+import { canonicalShironetUrl } from "@/lib/shironet";
 import type { PublicSong } from "@/lib/types";
 import { canonicalYouTubeUrl } from "@/lib/youtube";
 
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
   const body = await readJson(request);
   const query = typeof body.query === "string" ? body.query.trim() : "";
   const lyrics = typeof body.lyrics === "string" ? body.lyrics.trim() : "";
+  const lyricsLink = typeof body.lyricsLink === "string" ? body.lyricsLink.trim() : "";
   const language = String(body.language);
 
   if (!query) return fail(400, "Enter a song name or a YouTube link.");
@@ -43,10 +45,19 @@ export async function POST(request: Request) {
   const sourceUrl = looksLikeLink ? canonicalYouTubeUrl(query) : null;
   if (looksLikeLink && !sourceUrl) return fail(400, "That link is not a YouTube video. Check it and try again.");
 
+  const lyricsUrl = lyricsLink ? canonicalShironetUrl(lyricsLink) : null;
+  if (lyricsLink && !lyricsUrl) return fail(400, "That lyrics link is not a Shironet song page. Check it and try again.");
+
   try {
     const { data, error } = await supabase()
       .from("karaoke_songs")
-      .insert({ query_text: query, source_url: sourceUrl, language, lyrics_text: lyrics || null })
+      .insert({
+        query_text: query,
+        source_url: sourceUrl,
+        language,
+        lyrics_text: lyrics || null,
+        lyrics_source: lyricsUrl, // the worker opens this page instead of searching
+      })
       .select("id")
       .single();
     if (error) throw error;

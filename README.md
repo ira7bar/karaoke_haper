@@ -149,9 +149,10 @@ Do the first run with a song in the queue. The workflow's cache is saved once, b
 ## How lyrics are chosen
 
 1. If `lyrics_source` is `manual`, the stored `lyrics_text` is used as is.
-2. Otherwise, for Hebrew songs, Shironet is searched by title and artist.
-3. Otherwise the lyrics pasted with the request are used, and marked `manual`.
-4. With none of these, the video shows only the title, and `/admin` says so.
+2. If a Shironet link was submitted, that page is opened, in any language. The link is kept in `lyrics_source`, so **Retry** uses it again.
+3. With no link, Shironet is searched by title and artist, for Hebrew songs only.
+4. Otherwise the lyrics pasted with the request are used, and marked `manual` unless there is a link.
+5. With none of these, the video shows only the title, and `/admin` says so.
 
 Writer and composer credits appear on the image only when the lyrics came from Shironet. Shironet uses bot protection and may refuse some requests; the worker logs that and falls back.
 

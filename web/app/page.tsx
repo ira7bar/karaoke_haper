@@ -67,6 +67,7 @@ export default function QueuePage() {
 function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState<Language>("he");
+  const [lyricsLink, setLyricsLink] = useState("");
   const [lyrics, setLyrics] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
@@ -76,8 +77,9 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
     setBusy(true);
     setMessage(null);
     try {
-      await api("/api/songs", { query, language, lyrics });
+      await api("/api/songs", { query, language, lyricsLink, lyrics });
       setQuery("");
+      setLyricsLink("");
       setLyrics("");
       setMessage({ text: "Added to the queue.", ok: true });
       await onQueued();
@@ -107,12 +109,18 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
       </select>
 
       <details>
-        <summary>Paste the lyrics (optional)</summary>
-        <label htmlFor="lyrics" className="hint">
+        <summary>Add the lyrics yourself (optional)</summary>
+        <p className="hint">
           {language === "he"
-            ? "Used if the lyrics can't be found on Shironet."
-            : "Lyrics are only looked up for Hebrew songs, so paste them here to show them in the video."}
-        </label>
+            ? "We search Shironet for the words. Add a link if it might pick the wrong song."
+            : "Words are only searched for Hebrew songs, so add them here to show them in the video."}
+        </p>
+        <label htmlFor="lyrics-link">Shironet link</label>
+        <input
+          id="lyrics-link" dir="ltr" inputMode="url" maxLength={500} autoComplete="off"
+          value={lyricsLink} onChange={(event) => setLyricsLink(event.target.value)}
+        />
+        <label htmlFor="lyrics">Or paste the words</label>
         <textarea
           id="lyrics" dir="auto" rows={8} maxLength={10_000}
           value={lyrics} onChange={(event) => setLyrics(event.target.value)}

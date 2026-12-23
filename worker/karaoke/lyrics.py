@@ -4,7 +4,7 @@ import logging
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from urllib.parse import urljoin
+from urllib.parse import parse_qs, urljoin, urlparse
 
 import requests
 from bs4 import BeautifulSoup
@@ -21,7 +21,7 @@ HEADERS = {
 @dataclass
 class Lyrics:
     text: str | None
-    source: str  # 'shironet' | 'manual' | 'fallback'
+    source: str  # 'shironet' | 'manual' | 'fallback' | the Shironet link that was submitted
     credits: list[str] = field(default_factory=list)  # such as 'מילים: ...'
 
 
@@ -71,6 +71,16 @@ def _extract_credits(html: str) -> list[str]:
     return credits
 
 
+def canonical_shironet_url(url: str | None) -> str | None:
+    """Rebuild a Shironet lyrics link from its IDs, or None if it is not one."""
+    parsed = urlparse((url or "").strip())
+    params = parse_qs(parsed.query)
+    performer, work = params.get("prfid", [""])[0], params.get("wrkid", [""])[0]
+    if parsed.hostname != "shironet.mako.co.il" or not re.fullmatch(r"[0-9]+/[0-9]+", f"{performer}/{work}"):
+        return None
+    return f"{SHIRONET}/artist?type=lyrics&lang=1&prfid={performer}&wrkid={work}"
+
+
 def _get_page(session: requests.Session, url: str, **kwargs) -> str:
     response = session.get(url, timeout=15, **kwargs)
     response.raise_for_status()
@@ -79,14 +89,16 @@ def _get_page(session: requests.Session, url: str, **kwargs) -> str:
     return response.text
 
 
-def fetch_shironet(title: str, artist: str | None) -> Lyrics | None:
-    """Best effort. Any failure is logged and returns None."""
+def fetch_shironet(title: str, artist: str | None, link: str | None = None) -> Lyrics | None:
+    """Open `link` if given, otherwise search. Any failure is logged and returns None."""
     try:
         with requests.Session() as session:
             session.headers.update(HEADERS)
-            # Search by title only: Shironet finds nothing when the artist is added.
-            results = _get_page(session, f"{SHIRONET}/searchSongs", params={"q": title})
-            url = _find_song_url(results, title, artist)
+            url = link
+            if url is None:
+                # Search by title only: Shironet finds nothing when the artist is added.
+                results = _get_page(session, f"{SHIRONET}/searchSongs", params={"q": title})
+                url = _find_song_url(results, title, artist)
             if url is None:
                 log.warning("Shironet: no clear match for %r by %r", title, artist)
                 return None
@@ -99,7 +111,7 @@ def fetch_shironet(title: str, artist: str | None) -> Lyrics | None:
         log.warning("Shironet: no lyrics found on %s", url)
         return None
     log.info("Shironet: found %d lines at %s", text.count("\n") + 1, url)
-    return Lyrics(text, "shironet", _extract_credits(page))
+    return Lyrics(text, link or "shironet", _extract_credits(page))
 
 
 def clean(text: str | None) -> str | None:
@@ -114,8 +126,10 @@ def get_lyrics(song: dict, title: str, artist: str | None) -> Lyrics:
     # 'manual' on the row means these exact lyrics were already chosen; keep them.
     if stored and song.get("lyrics_source") == "manual":
         return Lyrics(stored, "manual")
-    if song["language"] == "he":
-        found = fetch_shironet(title, artist)
+    # A submitted link names the exact page, so never replace it with a search result.
+    link = canonical_shironet_url(song.get("lyrics_source"))
+    if link or song["language"] == "he":
+        found = fetch_shironet(title, artist, link)
         if found:
             return found
     if stored:
@@ -123,4 +137,4 @@ def get_lyrics(song: dict, title: str, artist: str | None) -> Lyrics:
         return Lyrics(stored, song.get("lyrics_source") or "manual")
 
     log.warning("No lyrics available; rendering a title card only")
-    return Lyrics(None, "fallback")
+    return Lyrics(None, link or "fallback")
