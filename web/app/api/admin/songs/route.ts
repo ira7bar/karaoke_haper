@@ -11,7 +11,7 @@ const ADMIN_COLUMNS =
 
 export async function GET() {
   try {
-    if (!(await isAdmin())) return fail(401, "Sign in first.");
+    if (!(await isAdmin())) return fail(401, "צריך להיכנס מחדש.");
     const { data, error } = await supabase()
       .from("karaoke_songs")
       .select(ADMIN_COLUMNS)

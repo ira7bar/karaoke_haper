@@ -8,9 +8,9 @@ import { fail, readJson, serverError } from "@/lib/http";
 export async function POST(request: Request) {
   const { filename, size } = await readJson(request);
   const extension = typeof filename === "string" ? audioExtension(filename) : null;
-  if (!extension) return fail(400, `Choose an audio file: ${Object.keys(AUDIO_TYPES).join(", ")}.`);
-  if (typeof size !== "number" || size <= 0) return fail(400, "That file is empty.");
-  if (size > MAX_AUDIO_MB * 1024 * 1024) return fail(400, `Choose an audio file under ${MAX_AUDIO_MB} MB.`);
+  if (!extension) return fail(400, `צריך לבחור קובץ שמע: ${Object.keys(AUDIO_TYPES).join(", ")}.`);
+  if (typeof size !== "number" || size <= 0) return fail(400, "הקובץ ריק.");
+  if (size > MAX_AUDIO_MB * 1024 * 1024) return fail(400, `הקובץ גדול מדי. הגודל המרבי הוא ${MAX_AUDIO_MB}MB.`);
 
   try {
     const id = randomUUID();

@@ -8,7 +8,7 @@ export function fail(status: number, error: string) {
 /** Log the real cause on the server and return a generic message. */
 export function serverError(context: string, cause: unknown) {
   console.error(`[${context}]`, cause);
-  return fail(500, "Something went wrong on the server. Check the server logs.");
+  return fail(500, "משהו השתבש בשרת. הפרטים ביומן השרת.");
 }
 
 export async function readJson(request: Request): Promise<Record<string, unknown>> {

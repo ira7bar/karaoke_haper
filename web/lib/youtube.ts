@@ -1,5 +1,4 @@
 import "server-only";
-import { requireEnv } from "./env";
 
 const VIDEOS_URL = "https://www.googleapis.com/youtube/v3/videos";
 
@@ -25,12 +24,19 @@ export function canonicalYouTubeUrl(input: string): string | null {
 }
 
 function parseEnvJson(name: string): Record<string, any> {
+  // Pasting through a phone or a notes app often turns straight quotes into curly ones.
+  const value = (process.env[name] ?? "").trim().replace(/[\u201c\u201d\u201e\u05f4]/g, '"');
+  if (!value) throw new YouTubeError(`המפתח ${name} לא מוגדר ב-Vercel, או שצריך לפרוס מחדש (Redeploy).`);
   try {
-    return JSON.parse(requireEnv(name));
-  } catch (cause) {
-    console.error(`[youtube] ${name}`, cause instanceof SyntaxError ? "is not valid JSON" : cause);
-    throw new YouTubeError(`${name} is missing or is not valid JSON.`);
+    const parsed: unknown = JSON.parse(value);
+    if (parsed && typeof parsed === "object") return parsed;
+  } catch {
+    // Fall through: it may be the bare token.
   }
+  const refreshToken = name === "YT_TOKEN_JSON" && value.match(/1\/\/[\w-]+/)?.[0];
+  if (refreshToken) return { refresh_token: refreshToken };
+  console.error(`[youtube] ${name} is set (${value.length} characters) but is not valid JSON`);
+  throw new YouTubeError(`המפתח ${name} מוגדר, אבל התוכן שלו לא תקין.`);
 }
 
 async function getAccessToken(): Promise<string> {
@@ -52,7 +58,7 @@ async function getAccessToken(): Promise<string> {
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new YouTubeError(`YouTube sign-in failed (${data.error}). Create a new token, as the README describes.`);
+    throw new YouTubeError(`הכניסה ליוטיוב נכשלה (${data.error}). צריך ליצור אסימון חדש.`);
   }
   return data.access_token;
 }
@@ -65,7 +71,7 @@ async function callVideos(accessToken: string, query: string, init: RequestInit 
   });
   const data = await response.json();
   if (!response.ok) {
-    throw new YouTubeError(`YouTube refused the change: ${data.error?.message ?? response.status}`);
+    throw new YouTubeError(`יוטיוב דחה את השינוי: ${data.error?.message ?? response.status}`);
   }
   return data;
 }
@@ -74,7 +80,7 @@ export async function makeVideoPublic(videoId: string): Promise<void> {
   const accessToken = await getAccessToken();
   const found = await callVideos(accessToken, `part=status&id=${encodeURIComponent(videoId)}`);
   const current = found.items?.[0]?.status;
-  if (!current) throw new YouTubeError("The video no longer exists on this YouTube channel.");
+  if (!current) throw new YouTubeError("הסרטון כבר לא קיים בערוץ.");
   if (current.privacyStatus === "public") return;
 
   // An update replaces the whole status part, so send back the settings to keep.
@@ -93,7 +99,7 @@ export async function makeVideoPublic(videoId: string): Promise<void> {
   });
   if (updated.status?.privacyStatus !== "public") {
     throw new YouTubeError(
-      "YouTube kept the video private. Your Google Cloud project probably has not passed YouTube's API audit; see the README.",
+      "יוטיוב השאיר את הסרטון פרטי. כנראה שהפרויקט ב-Google Cloud עוד לא עבר את הבדיקה של יוטיוב.",
     );
   }
 }

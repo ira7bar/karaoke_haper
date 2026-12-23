@@ -8,12 +8,12 @@ import type { Language, PublicSong, Status } from "@/lib/types";
 const REFRESH_MS = 15_000;
 
 const STATUS_LABEL: Record<Status, string> = {
-  pending: "Waiting",
-  processing: "Processing",
-  uploaded_private: "In review",
-  approved: "Ready",
-  rejected: "Rejected",
-  failed: "Failed",
+  pending: "בתור",
+  processing: "בהכנה",
+  uploaded_private: "ממתין לאישור",
+  approved: "מוכן",
+  rejected: "נדחה",
+  failed: "נכשל",
 };
 
 export default function QueuePage() {
@@ -50,16 +50,16 @@ export default function QueuePage() {
 
   return (
     <>
-      <h1 lang="he">קריוקי חאפר</h1>
-      <p className="tagline">Half-assed Karaoke</p>
+      <h1>קריוקי חאפר</h1>
+      <p className="tagline" lang="en">Half-assed Karaoke</p>
       <SubmitForm onQueued={refresh} />
       {error && <p className="message error" role="alert">{error}</p>}
       {songs === null ? (
-        !error && <p className="muted">Loading the queue…</p>
+        !error && <p className="muted">טוען את התור…</p>
       ) : (
         <>
-          <SongList heading="Up next" songs={active} empty="Nothing is waiting. Add the first song above." />
-          {finished.length > 0 && <SongList heading="Finished" songs={finished} />}
+          <SongList heading="הבאים בתור" songs={active} empty="אין שירים בתור. אפשר להוסיף שיר למעלה." />
+          {finished.length > 0 && <SongList heading="שירים קודמים" songs={finished} />}
         </>
       )}
     </>
@@ -78,17 +78,17 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
   async function submit(event: React.FormEvent) {
     event.preventDefault();
     const file = audioInput.current?.files?.[0];
-    setBusy(file ? "Uploading the audio…" : "Adding…");
+    setBusy(file ? "מעלה את הקובץ…" : "מוסיף…");
     setMessage(null);
     try {
       const audioId = file ? await uploadAudio(file) : null;
-      setBusy("Adding…");
+      setBusy("מוסיף…");
       await api("/api/songs", { query, language, lyricsLink, lyrics, audioId });
       if (audioInput.current) audioInput.current.value = "";
       setQuery("");
       setLyricsLink("");
       setLyrics("");
-      setMessage({ text: "Added to the queue.", ok: true });
+      setMessage({ text: "השיר נוסף לתור.", ok: true });
       await onQueued();
     } catch (cause) {
       setMessage({ text: (cause as Error).message, ok: false });
@@ -99,51 +99,51 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
 
   return (
     <form className="panel" onSubmit={submit}>
-      <label htmlFor="query">YouTube link or song name</label>
+      <label htmlFor="query">קישור ליוטיוב או שם השיר</label>
       <input
         id="query" dir="auto" required maxLength={200} autoComplete="off" aria-describedby="query-hint"
         value={query} onChange={(event) => setQuery(event.target.value)}
       />
       <p id="query-hint" className="hint">
-        Write a name as: artist - song.
+        שם שיר כותבים כך: מבצע - שיר.
       </p>
 
-      <label htmlFor="audio">Audio file</label>
+      <label htmlFor="audio">קובץ שמע</label>
       <input
         ref={audioInput} id="audio" type="file" aria-describedby="audio-hint"
         accept={["audio/*", ...Object.keys(AUDIO_TYPES).map((extension) => `.${extension}`)].join(",")}
       />
       <p id="audio-hint" className="hint">
-        The original song, up to 10 minutes. Without a file, a YouTube link will probably fail.
+        השיר המקורי, עד 10 דקות. קישור ליוטיוב בלי קובץ כנראה לא יעבוד.
       </p>
 
-      <label htmlFor="language">Language</label>
+      <label htmlFor="language">שפה</label>
       <select id="language" value={language} onChange={(event) => setLanguage(event.target.value as Language)}>
-        <option value="he">Hebrew</option>
-        <option value="en">English</option>
-        <option value="other">Other</option>
+        <option value="he">עברית</option>
+        <option value="en">אנגלית</option>
+        <option value="other">אחרת</option>
       </select>
 
       <details>
-        <summary>Add the lyrics yourself (optional)</summary>
+        <summary>הוספת מילים (לא חובה)</summary>
         <p className="hint">
           {language === "he"
-            ? "We look for the words on Shironet. Add a link if it might pick the wrong song."
-            : "We only look for the words of Hebrew songs, so add them here."}
+            ? "אנחנו מחפשים את המילים בשירונט. אם יש כמה שירים באותו שם, כדאי להוסיף קישור."
+            : "אנחנו מחפשים מילים רק לשירים בעברית, אז כאן צריך להוסיף אותן."}
         </p>
-        <label htmlFor="lyrics-link">Shironet link</label>
+        <label htmlFor="lyrics-link">קישור לשיר בשירונט</label>
         <input
           id="lyrics-link" dir="ltr" inputMode="url" maxLength={500} autoComplete="off"
           value={lyricsLink} onChange={(event) => setLyricsLink(event.target.value)}
         />
-        <label htmlFor="lyrics">Or paste the words</label>
+        <label htmlFor="lyrics">או להדביק את המילים</label>
         <textarea
           id="lyrics" dir="auto" rows={8} maxLength={10_000}
           value={lyrics} onChange={(event) => setLyrics(event.target.value)}
         />
       </details>
 
-      <button type="submit" className="primary" disabled={!!busy}>{busy || "Add to queue"}</button>
+      <button type="submit" className="primary" disabled={!!busy}>{busy || "הוספה לתור"}</button>
       {message && (
         <p className={message.ok ? "message" : "message error"} role={message.ok ? "status" : "alert"}>
           {message.text}
@@ -168,7 +168,7 @@ function SongList({ heading, songs, empty }: { heading: string; songs: PublicSon
                 {song.artist && <bdi>{song.artist}</bdi>}
               </span>
               {song.youtube_url && (
-                <a href={song.youtube_url} target="_blank" rel="noreferrer">Watch</a>
+                <a href={song.youtube_url} target="_blank" rel="noreferrer">לצפייה</a>
               )}
               <span className="status">{STATUS_LABEL[song.status]}</span>
             </li>

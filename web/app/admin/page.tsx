@@ -3,7 +3,7 @@ import { isAdmin } from "@/lib/auth";
 import AdminPanel from "./AdminPanel";
 import LoginForm from "./LoginForm";
 
-export const metadata: Metadata = { title: "Admin - קריוקי חאפר", robots: { index: false } };
+export const metadata: Metadata = { title: "ניהול - קריוקי חאפר", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {

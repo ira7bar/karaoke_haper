@@ -25,14 +25,14 @@ export default function LoginForm() {
 
   return (
     <>
-      <h1>Admin</h1>
+      <h1>ניהול</h1>
       <form className="panel" onSubmit={submit}>
-        <label htmlFor="password">Password</label>
+        <label htmlFor="password">סיסמה</label>
         <input
-          id="password" type="password" required autoComplete="current-password"
+          id="password" dir="ltr" type="password" required autoComplete="current-password"
           value={password} onChange={(event) => setPassword(event.target.value)}
         />
-        <button type="submit" className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <button type="submit" className="primary" disabled={busy}>{busy ? "נכנס…" : "כניסה"}</button>
         {error && <p className="message error" role="alert">{error}</p>}
       </form>
     </>

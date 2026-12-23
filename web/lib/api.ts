@@ -11,7 +11,7 @@ export async function uploadAudio(file: File): Promise<string> {
   }).catch(() => null);
   if (!response?.ok) {
     console.error("Audio upload failed", response?.status, await response?.text());
-    throw new Error("The audio upload failed. Check your connection and try again.");
+    throw new Error("העלאת הקובץ נכשלה. כדאי לבדוק את החיבור ולנסות שוב.");
   }
   return upload.id;
 }
@@ -27,9 +27,9 @@ export async function api<T>(path: string, body?: unknown): Promise<T> {
       cache: "no-store",
     });
   } catch {
-    throw new Error("Could not reach the server. Check your connection.");
+    throw new Error("אין חיבור לשרת. כדאי לבדוק את החיבור לאינטרנט.");
   }
   const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.error ?? `The server returned an error (${response.status}).`);
+  if (!response.ok) throw new Error(data.error ?? `השרת החזיר שגיאה (${response.status}).`);
   return data as T;
 }

@@ -38,24 +38,24 @@ export async function POST(request: Request) {
   const lyricsLink = typeof body.lyricsLink === "string" ? body.lyricsLink.trim() : "";
   const language = String(body.language);
 
-  if (!query) return fail(400, "Enter a song name or a YouTube link.");
-  if (query.length > MAX_QUERY) return fail(400, `Keep the song name under ${MAX_QUERY} characters.`);
-  if (!LANGUAGES.includes(language)) return fail(400, "Choose a language.");
-  if (lyrics.length > MAX_LYRICS) return fail(400, `Keep the lyrics under ${MAX_LYRICS} characters.`);
+  if (!query) return fail(400, "צריך להזין שם שיר או קישור ליוטיוב.");
+  if (query.length > MAX_QUERY) return fail(400, `שם השיר ארוך מדי (עד ${MAX_QUERY} תווים).`);
+  if (!LANGUAGES.includes(language)) return fail(400, "צריך לבחור שפה.");
+  if (lyrics.length > MAX_LYRICS) return fail(400, `המילים ארוכות מדי (עד ${MAX_LYRICS} תווים).`);
 
   const looksLikeLink = /^(https?:\/\/|www\.)|youtube\.com\/|youtu\.be\//i.test(query);
   const sourceUrl = looksLikeLink ? canonicalYouTubeUrl(query) : null;
-  if (looksLikeLink && !sourceUrl) return fail(400, "That link is not a YouTube video. Check it and try again.");
+  if (looksLikeLink && !sourceUrl) return fail(400, "הקישור הזה הוא לא לסרטון ביוטיוב.");
 
   const lyricsUrl = lyricsLink ? canonicalShironetUrl(lyricsLink) : null;
-  if (lyricsLink && !lyricsUrl) return fail(400, "That lyrics link is not a Shironet song page. Check it and try again.");
+  if (lyricsLink && !lyricsUrl) return fail(400, "קישור המילים הוא לא לדף של שיר בשירונט.");
 
   const audioId = body.audioId ?? null;
-  if (audioId !== null && !(typeof audioId === "string" && UUID.test(audioId))) return fail(400, "Attach the audio again.");
+  if (audioId !== null && !(typeof audioId === "string" && UUID.test(audioId))) return fail(400, "צריך לצרף את הקובץ שוב.");
 
   try {
     // Queue only after the upload has finished, so the worker never sees half a file.
-    if (audioId && (await findAudio(audioId)).length === 0) return fail(400, "The audio did not arrive. Try again.");
+    if (audioId && (await findAudio(audioId)).length === 0) return fail(400, "הקובץ לא הגיע. כדאי לנסות שוב.");
 
     const { data, error } = await supabase()
       .from("karaoke_songs")
