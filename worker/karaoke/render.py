@@ -87,12 +87,49 @@ def _truncate(text: str, font, max_width: float) -> str:
     return text.rstrip() + "…"
 
 
+def _split_columns(lines: list[str], columns: int, per_column: int) -> tuple[int, list[list[str]]] | None:
+    """Cut the lines into columns, splitting as few verses as possible, then as evenly as possible.
+
+    Returns the penalty (1 for each split verse, 2 if that strands a single line) and the columns.
+    """
+    end = len(lines)
+
+    def penalty(cut: int) -> int:
+        if cut == end or not lines[cut - 1] or not lines[cut]:
+            return 0  # between verses
+        stranded = cut == 1 or not lines[cut - 2] or cut + 1 == end or not lines[cut + 1]
+        return 2 if stranded else 1
+
+    # best[cut]: the best (penalty, sum of squared heights, cuts) for lines[:cut] with the columns so far.
+    best: dict[int, tuple[int, int, tuple[int, ...]]] = {0: (0, 0, ())}
+    answers = []
+    for _ in range(columns):
+        following: dict[int, tuple[int, int, tuple[int, ...]]] = {}
+        for start, (cost, squares, cuts) in best.items():
+            while start < end and not lines[start]:
+                start += 1  # no blank line at the top of a column
+            for cut in range(start + 1, min(start + per_column, end) + 1):
+                if not lines[cut - 1]:
+                    continue  # nor at the bottom
+                option = (cost + penalty(cut), squares + (cut - start) ** 2, (*cuts, start, cut))
+                if cut not in following or option < following[cut]:
+                    following[cut] = option
+        best = following
+        if end in best:
+            answers.append(best[end])
+    if not answers:
+        return None
+    cost, _, cuts = min(answers)
+    return cost, [lines[a:b] for a, b in zip(cuts[::2], cuts[1::2])]
+
+
 def _layout(
     lines: list[str], size: int, columns: int, height: int, wrap=True, cut_to_fit=False
-) -> list[list[str]] | None:
-    """Split lines into columns. If they do not fit, drop the overflow or return None."""
+) -> tuple[int, list[list[str]]] | None:
+    """Split lines into columns; see _split_columns. If they do not fit, drop the overflow or return None."""
     per_column = int(height // (size * 1.4))
-    if len(lines) > per_column * columns and not cut_to_fit:
+    # Each break between columns can swallow the blank line between two verses.
+    if len(lines) > per_column * columns + columns - 1 and not cut_to_fit:
         return None
 
     font = _font(size, 400)
@@ -106,40 +143,26 @@ def _layout(
     if cut_to_fit and len(wrapped) > per_column * columns:
         log.warning("Lyrics too long for one image; dropping %d lines", len(wrapped) - per_column * columns)
         wrapped = wrapped[: per_column * columns]
-    # Balance the columns instead of filling the first ones to the brim.
-    target = -(-len(wrapped) // columns)
-    if target > per_column:
-        return None
-    result = []
-    remaining = wrapped
-    for index in range(columns):
-        while remaining and not remaining[0]:
-            remaining = remaining[1:]  # no blank line at the top of a column
-        if index == columns - 1:
-            cut = len(remaining)
-        else:
-            cut = min(target, len(remaining))
-            # Prefer to break between verses when one ends close by.
-            for near in range(cut, cut if cut_to_fit else max(cut - 4, 0), -1):
-                if near < len(remaining) and not remaining[near]:
-                    cut = near
-                    break
-        if cut > per_column:
-            return None
-        result.append(remaining[:cut])
-        remaining = remaining[cut:]
-    return [column for column in result if column]
+        while not wrapped[-1]:
+            wrapped.pop()
+    return _split_columns(wrapped, columns, per_column)
 
 
 def _fit(lines: list[str], height: int) -> tuple[int, list[list[str]]]:
-    """Largest font that fits. Lines stay whole unless that would make the text tiny."""
+    """The best mix of large text and whole verses. Lines stay whole unless the text would be tiny."""
     for wrap, smallest in ((False, 28), (True, 24)):
+        best_score, best = 0.0, None
         for size in range(64, smallest - 1, -4):
+            if size <= best_score:
+                break  # smaller text cannot win any more
             for columns in (1, 2, 3, 4):
                 layout = _layout(lines, size, columns, height, wrap)
-                if layout:
-                    return size, layout
-    return size, _layout(lines, size, columns, height, cut_to_fit=True)
+                # Splitting a verse is worth it only if the text gets over 10% larger.
+                if layout and size * 0.9 ** layout[0] > best_score:
+                    best_score, best = size * 0.9 ** layout[0], (size, layout[1])
+        if best:
+            return best
+    return size, _layout(lines, size, columns, height, cut_to_fit=True)[1]
 
 
 def render_image(title: str, artist: str | None, lyrics: Lyrics, channel_name: str, output: Path) -> Path:
