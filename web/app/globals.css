@@ -1,0 +1,106 @@
+:root {
+  color-scheme: dark;
+  --bg: #16122e;
+  --panel: #211b42;
+  --line: #3b3366;
+  --text: #f4f1ff;
+  --muted: #b3abd6;
+  --accent: #ffd166;
+  --good: #7fe0ad;
+  --bad: #ff9d9d;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+h1 { margin: 0 0 1.25rem; font-size: 2rem; line-height: 1.2; }
+h2 { margin: 2.25rem 0 0.75rem; font-size: 1.2rem; }
+h3 { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+p { margin: 0; }
+a { color: var(--accent); }
+
+.muted, .hint { color: var(--muted); }
+.hint { font-size: 0.9rem; font-weight: 400; }
+.hint code { overflow-wrap: anywhere; }
+
+.panel {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1.25rem;
+  background: var(--panel);
+  border-radius: 12px;
+}
+.panel + .panel { margin-top: 1rem; }
+.panel img { width: 100%; height: auto; border-radius: 8px; }
+
+label { font-weight: 500; }
+
+input, select, textarea, button {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  background: var(--bg);
+}
+input, select, textarea { width: 100%; border-color: #7a70ad; }
+textarea { resize: vertical; margin-top: 0.4rem; }
+
+button { background: transparent; border-color: #7a70ad; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--text); }
+button:disabled { opacity: 0.6; cursor: default; }
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #1d1636;
+  font-weight: 600;
+}
+form .primary { margin-top: 0.4rem; justify-self: start; }
+
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+summary { cursor: pointer; padding: 0.25rem 0; }
+
+pre {
+  margin: 0.5rem 0 0;
+  max-height: 24rem;
+  overflow: auto;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.message { overflow-wrap: anywhere; }
+.message.ok { color: var(--good); }
+.message.error { color: var(--bad); }
+
+.songs { list-style: none; margin: 0; padding: 0; }
+.songs li {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+.songs .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.songs .name bdi, h3 bdi { display: block; text-align: left; }
+
+.status { font-size: 0.9rem; white-space: nowrap; color: var(--muted); }
+.status.processing { color: var(--accent); }
+.status.approved { color: var(--good); }
+.status.failed, .status.rejected { color: var(--bad); }
+
+.bar { display: flex; align-items: center; gap: 0.75rem; }
+.bar h1 { flex: 1; margin: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }

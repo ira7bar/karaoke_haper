@@ -1,0 +1,13 @@
+# CPU-only torch wheels: several GB smaller than the default CUDA build.
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+audio-separator[cpu]>=0.49,<1
+# YouTube changes often, so yt-dlp is deliberately not capped.
+# "deno" installs the JavaScript runtime that yt-dlp needs for YouTube.
+yt-dlp[default,deno]>=2026.12.12
+beautifulsoup4>=4.12,<5
+google-api-python-client>=2.100,<3
+google-auth-oauthlib>=1.2,<2
+pillow>=12,<14
+python-bidi>=0.6,<0.7
+requests>=2.31,<3
