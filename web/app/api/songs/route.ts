@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { findAudio } from "@/lib/audio-storage";
 import { fail, readJson, serverError } from "@/lib/http";
 import { supabase } from "@/lib/supabase";
 import { canonicalShironetUrl } from "@/lib/shironet";
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 
 const PUBLIC_COLUMNS = "id, created_at, query_text, title, artist, language, status, youtube_url";
 const LANGUAGES = ["he", "en", "other"];
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const MAX_QUERY = 200;
 const MAX_LYRICS = 10_000;
 
@@ -48,10 +50,17 @@ export async function POST(request: Request) {
   const lyricsUrl = lyricsLink ? canonicalShironetUrl(lyricsLink) : null;
   if (lyricsLink && !lyricsUrl) return fail(400, "That lyrics link is not a Shironet song page. Check it and try again.");
 
+  const audioId = body.audioId ?? null;
+  if (audioId !== null && !(typeof audioId === "string" && UUID.test(audioId))) return fail(400, "Attach the audio again.");
+
   try {
+    // Queue only after the upload has finished, so the worker never sees half a file.
+    if (audioId && (await findAudio(audioId)).length === 0) return fail(400, "The audio did not arrive. Try again.");
+
     const { data, error } = await supabase()
       .from("karaoke_songs")
       .insert({
+        ...(audioId ? { id: audioId } : {}), // the worker finds the file by the song's ID
         query_text: query,
         source_url: sourceUrl,
         language,

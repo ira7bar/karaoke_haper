@@ -14,7 +14,7 @@ Google's own use of data is described in the [Google Privacy Policy](https://pol
 
 ## Song requests
 
-A request stores what was typed into the form: the song name or YouTube link, the language, and any lyrics or lyrics link. The song and its status are shown publicly in the queue. The app does not ask for names, email addresses or accounts, and has no advertising or analytics. A sign-in cookie is set only for admins.
+A request stores what was typed into the form: the song name or YouTube link, the language, any lyrics or lyrics link, and any audio file that was attached. Audio files are private, and are deleted once the song is approved or rejected. The song and its status are shown publicly in the queue. The app does not ask for names, email addresses or accounts, and has no advertising or analytics. A sign-in cookie is set only for admins.
 
 Requests are stored in Supabase. The companies that host the app may keep standard technical logs.
 

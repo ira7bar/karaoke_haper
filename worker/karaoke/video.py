@@ -17,10 +17,16 @@ def _run(command: list[str]) -> str:
     return result.stdout.strip()
 
 
+def get_duration(audio: Path) -> float:
+    output = _run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(audio)])
+    try:
+        return float(output)
+    except ValueError:
+        raise SongError("The file has no readable audio") from None
+
+
 def make_video(audio: Path, image: Path, output: Path) -> Path:
-    duration = float(
-        _run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(audio)])
-    )
+    duration = get_duration(audio)
     log.info("Encoding a %.0fs video", duration)
     _run(
         [

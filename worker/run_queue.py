@@ -52,13 +52,17 @@ def build_video(source: Path, title: str, artist: str | None, words: lyrics.Lyri
 def get_source_audio(song: dict, work_dir: Path, db: Database, cfg: Config) -> audio.SourceAudio:
     manual = db.download_manual_audio(song["id"], work_dir)
     if manual:
-        title, artist = audio.split_title(song["query_text"])
+        seconds = video.get_duration(manual)
+        if seconds > cfg.max_duration_seconds:
+            raise SongError(f"The audio is {seconds:.0f}s long; the limit is {cfg.max_duration_seconds}s")
+        name = audio.fetch_youtube_title(song["source_url"]) if song.get("source_url") else None
+        title, artist = audio.split_title(name or song["query_text"])
         return audio.SourceAudio(manual, song.get("title") or title, song.get("artist") or artist)
     if song.get("source_url"):
         return audio.download_youtube(song["source_url"], work_dir, cfg)
     raise SongError(
-        f"No YouTube link was given. Upload the audio as {song['id']}.mp3 to the "
-        f"'{cfg.audio_bucket}' storage bucket, then press Retry."
+        "No audio file or YouTube link was given. Submit the song again with an audio file, or "
+        f"upload it to the '{cfg.audio_bucket}' storage bucket as {song['id']}.mp3 and press Retry."
     )
 
 

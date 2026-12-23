@@ -30,9 +30,9 @@ web/ (Next.js) ──► Supabase table karaoke_songs ◄── worker/ (Python,
 1. Create a project at [supabase.com](https://supabase.com).
 2. Open **SQL Editor**, paste `supabase/migrations/001_karaoke_queue.sql`, and run it once.
 3. In the project's API settings, copy the project URL and the **service role** key (or a newer `sb_secret_...` key). This key bypasses all access rules, so never put it in browser code.
-4. Optional, under **Storage**, create two buckets:
+4. Under **Storage**, create two buckets:
    - `karaoke-previews`, **public**: preview images for `/admin`. Without it, previews are skipped.
-   - `karaoke-audio`, **private**: audio you add by hand (see [Adding audio by hand](#adding-audio-by-hand)).
+   - `karaoke-audio`, **private**: audio attached to requests. Set its file size limit to 50 MB and its allowed MIME types to `audio/*`.
 
 ### Recommended: close direct public access
 
@@ -179,7 +179,7 @@ Cookies expire, so this may need repeating. If it keeps failing, add the audio b
 
 ### Adding audio by hand
 
-This also covers songs submitted by name only. Copy the song's ID from `/admin`, upload the file to the `karaoke-audio` bucket as `<id>.mp3` (or `.m4a`, `.wav`, `.flac`, `.ogg`, `.opus`), and press **Retry**. It takes priority over the YouTube link.
+People can attach audio when they submit a song. To add it to an existing request instead, copy the song's ID from `/admin`, upload the file to the `karaoke-audio` bucket as `<id>.mp3` (or `.m4a`, `.wav`, `.flac`, `.ogg`, `.opus`), and press **Retry**. Attached audio takes priority over the YouTube link, and is deleted when the song is approved or rejected.
 
 ### `invalid_grant`
 
@@ -191,7 +191,7 @@ The worker was killed. The next run marks it `failed` once it has been locked fo
 
 ## Known limits
 
-- The submission page has no rate limit or captcha.
+- The submission page has no rate limit or captcha, so anyone with its address can add songs and upload files.
 - Songs over 10 minutes are refused (`MAX_DURATION_SECONDS`), to stay within the job's 45 minute timeout.
 - The font, [Rubik](https://github.com/googlefonts/rubik) (`worker/assets/fonts/OFL.txt`), covers Hebrew, Latin, Cyrillic and Arabic. Other scripts show as boxes.
 - `CHANNEL_NAME` (default `קריוקי חאפר`) is printed on the image and starts the YouTube title: `קריוקי חאפר - artist - song`.

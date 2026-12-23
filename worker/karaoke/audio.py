@@ -8,6 +8,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
+import requests
+
 from .config import Config, SongError
 
 log = logging.getLogger("karaoke.audio")
@@ -54,6 +56,19 @@ def split_title(raw: str) -> tuple[str, str | None]:
     if len(parts) >= 2 and parts[0] and parts[1]:
         return parts[1].strip(), parts[0].strip()
     return cleaned or raw, None
+
+
+def fetch_youtube_title(url: str) -> str | None:
+    """The video's title. This works even where YouTube blocks downloads."""
+    try:
+        response = requests.get(
+            "https://www.youtube.com/oembed", params={"format": "json", "url": canonical_youtube_url(url)}, timeout=15
+        )
+        response.raise_for_status()
+        return response.json()["title"]
+    except (requests.RequestException, KeyError) as exc:
+        log.warning("Could not read the video's title: %s", exc)
+        return None
 
 
 def write_cookies(cookies_b64: str, work_dir: Path) -> Path | None:
@@ -103,8 +118,8 @@ def download_youtube(url: str, work_dir: Path, cfg: Config) -> SourceAudio:
         message = str(exc)
         if "not a bot" in message or "Sign in" in message:
             message = (
-                "YouTube asked for a sign-in. Refresh YT_COOKIES_B64, or upload the audio "
-                f"to the audio bucket and retry. ({message})"
+                "YouTube blocked the download. Submit the song again with an audio file, "
+                f"or refresh YT_COOKIES_B64. ({message})"
             )
         raise SongError(message) from exc
 

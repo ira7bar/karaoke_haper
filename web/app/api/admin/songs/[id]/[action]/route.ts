@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { deleteAudio } from "@/lib/audio-storage";
 import { isAdmin } from "@/lib/auth";
 import { fail, serverError } from "@/lib/http";
 import { supabase } from "@/lib/supabase";
@@ -58,6 +59,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     if (data.length === 0) return fail(409, "This song has already changed. Refresh the list.");
 
     console.info(`[admin] ${action} ${id}`);
+    if (action !== "retry") await deleteAudio(id);
     return NextResponse.json({ ok: true });
   } catch (cause) {
     if (cause instanceof YouTubeError) {

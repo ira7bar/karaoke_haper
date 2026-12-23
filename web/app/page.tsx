@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { api } from "@/lib/api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, uploadAudio } from "@/lib/api";
+import { AUDIO_TYPES } from "@/lib/audio-types";
 import type { Language, PublicSong, Status } from "@/lib/types";
 
 const REFRESH_MS = 15_000;
@@ -69,15 +70,20 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
   const [language, setLanguage] = useState<Language>("he");
   const [lyricsLink, setLyricsLink] = useState("");
   const [lyrics, setLyrics] = useState("");
-  const [busy, setBusy] = useState(false);
+  const audioInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setBusy(true);
+    const file = audioInput.current?.files?.[0];
+    setBusy(file ? "Uploading the audio…" : "Adding…");
     setMessage(null);
     try {
-      await api("/api/songs", { query, language, lyricsLink, lyrics });
+      const audioId = file ? await uploadAudio(file) : null;
+      setBusy("Adding…");
+      await api("/api/songs", { query, language, lyricsLink, lyrics, audioId });
+      if (audioInput.current) audioInput.current.value = "";
       setQuery("");
       setLyricsLink("");
       setLyrics("");
@@ -86,7 +92,7 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
     } catch (cause) {
       setMessage({ text: (cause as Error).message, ok: false });
     } finally {
-      setBusy(false);
+      setBusy("");
     }
   }
 
@@ -98,7 +104,17 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
         value={query} onChange={(event) => setQuery(event.target.value)}
       />
       <p id="query-hint" className="hint">
-        A link is processed automatically. With only a name, someone has to add the audio by hand.
+        To help us find the words, write a name as: artist - song.
+      </p>
+
+      <label htmlFor="audio">Audio file</label>
+      <input
+        ref={audioInput} id="audio" type="file" aria-describedby="audio-hint"
+        accept={["audio/*", ...Object.keys(AUDIO_TYPES).map((extension) => `.${extension}`)].join(",")}
+      />
+      <p id="audio-hint" className="hint">
+        The original song, up to 10 minutes. We remove the vocals. YouTube often blocks our downloads,
+        so a link without a file may fail.
       </p>
 
       <label htmlFor="language">Language</label>
@@ -127,7 +143,7 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
         />
       </details>
 
-      <button type="submit" className="primary" disabled={busy}>{busy ? "Adding…" : "Add to queue"}</button>
+      <button type="submit" className="primary" disabled={!!busy}>{busy || "Add to queue"}</button>
       {message && (
         <p className={`message ${message.ok ? "ok" : "error"}`} role={message.ok ? "status" : "alert"}>
           {message.text}
