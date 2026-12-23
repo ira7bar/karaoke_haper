@@ -84,8 +84,8 @@ function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promi
   return (
     <article className="panel">
       <h3>
-        <bdi>{song.title ?? song.query_text}</bdi>
-        {song.artist && <bdi className="muted">{song.artist}</bdi>}
+        <bdi className="title">{song.title ?? song.query_text}</bdi>
+        {song.artist && <bdi className="artist">{song.artist}</bdi>}
       </h3>
       <p className="hint">
         Attempts: {song.attempts}. Lyrics: <LyricsSource source={song.lyrics_source} />. ID: <code>{song.id}</code>

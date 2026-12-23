@@ -50,7 +50,8 @@ export default function QueuePage() {
 
   return (
     <>
-      <h1>Karaoke queue</h1>
+      <h1 lang="he">קריוקי חאפר</h1>
+      <p className="tagline">Half-assed Karaoke</p>
       <SubmitForm onQueued={refresh} />
       {error && <p className="message error" role="alert">{error}</p>}
       {songs === null ? (
@@ -104,7 +105,7 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
         value={query} onChange={(event) => setQuery(event.target.value)}
       />
       <p id="query-hint" className="hint">
-        To help us find the words, write a name as: artist - song.
+        Write a name as: artist - song.
       </p>
 
       <label htmlFor="audio">Audio file</label>
@@ -113,8 +114,7 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
         accept={["audio/*", ...Object.keys(AUDIO_TYPES).map((extension) => `.${extension}`)].join(",")}
       />
       <p id="audio-hint" className="hint">
-        The original song, up to 10 minutes. We remove the vocals. YouTube often blocks our downloads,
-        so a link without a file may fail.
+        The original song, up to 10 minutes. Without a file, a YouTube link will probably fail.
       </p>
 
       <label htmlFor="language">Language</label>
@@ -128,8 +128,8 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
         <summary>Add the lyrics yourself (optional)</summary>
         <p className="hint">
           {language === "he"
-            ? "We search Shironet for the words. Add a link if it might pick the wrong song."
-            : "Words are only searched for Hebrew songs, so add them here to show them in the video."}
+            ? "We look for the words on Shironet. Add a link if it might pick the wrong song."
+            : "We only look for the words of Hebrew songs, so add them here."}
         </p>
         <label htmlFor="lyrics-link">Shironet link</label>
         <input
@@ -145,7 +145,7 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
 
       <button type="submit" className="primary" disabled={!!busy}>{busy || "Add to queue"}</button>
       {message && (
-        <p className={`message ${message.ok ? "ok" : "error"}`} role={message.ok ? "status" : "alert"}>
+        <p className={message.ok ? "message" : "message error"} role={message.ok ? "status" : "alert"}>
           {message.text}
         </p>
       )}
@@ -164,13 +164,13 @@ function SongList({ heading, songs, empty }: { heading: string; songs: PublicSon
           {songs.map((song) => (
             <li key={song.id}>
               <span className="name">
-                <bdi>{song.title ?? song.query_text}</bdi>
-                {song.artist && <bdi className="muted">{song.artist}</bdi>}
+                <bdi className="title">{song.title ?? song.query_text}</bdi>
+                {song.artist && <bdi>{song.artist}</bdi>}
               </span>
               {song.youtube_url && (
                 <a href={song.youtube_url} target="_blank" rel="noreferrer">Watch</a>
               )}
-              <span className={`status ${song.status}`}>{STATUS_LABEL[song.status]}</span>
+              <span className="status">{STATUS_LABEL[song.status]}</span>
             </li>
           ))}
         </ul>
