@@ -17,15 +17,15 @@ from .lyrics import Lyrics
 log = logging.getLogger("karaoke.render")
 
 WIDTH, HEIGHT = 1920, 1080
-MARGIN = 80
+MARGIN = 90
 COLUMN_GAP = 90
-MAX_COLUMNS = 4
-LYRICS_TOP = 220
-LYRICS_WEIGHT = 500
-LINE_HEIGHT = 1.32
-VERSE_GAP = 0.75  # of a line
-MAX_SIZE, SMALL_SIZE, MIN_SIZE = 80, 44, 24
-KEEP_SIZE = 0.92  # give up at most 8% of the text size to keep verses whole
+USUAL_COLUMNS, MAX_COLUMNS = 3, 4  # the last one is only for very long lyrics
+LYRICS_TOP = 235
+LYRICS_WEIGHT = 400
+LINE_HEIGHT = 1.38
+VERSE_GAP = 0.85  # of a line
+MAX_SIZE, SMALL_SIZE, TINY_SIZE, MIN_SIZE = 72, 44, 32, 24
+KEEP_SIZE = 0.9  # give up at most 10% of the text size to keep verses whole
 TEXT_COLOR = "#111111"
 TITLE_COLOR = "#e8631a"
 
@@ -159,14 +159,16 @@ def _find_columns(lines: list[str], widths: list[float], count: int, rows: float
     return splits, [lines[a:b] for a, b in zip(cuts[::2], cuts[1::2])]
 
 
-def _largest(lines: list[str], height: int, sizes: range, wrap: bool) -> tuple[int, list[list[str]]] | None:
+def _largest(
+    lines: list[str], height: int, sizes: range, wrap: bool, most_columns: int
+) -> tuple[int, list[list[str]]] | None:
     """The largest text at which all the lyrics fit, or slightly smaller if that keeps verses whole."""
     best = None  # (verses split, size, columns)
     for size in sizes:
         if best and (best[0] == 0 or size < largest * KEEP_SIZE):
             break
         rows = height / (size * LINE_HEIGHT)
-        for count in range(1, MAX_COLUMNS + 1):
+        for count in range(1, most_columns + 1):
             # Each break between columns can swallow the gap between two verses.
             if _height(lines) > rows * count + VERSE_GAP * (count - 1):
                 continue
@@ -187,14 +189,23 @@ def _largest(lines: list[str], height: int, sizes: range, wrap: bool) -> tuple[i
 
 
 def _fit(lines: list[str], height: int) -> tuple[int, list[list[str]]]:
-    """People read this from across a room, so the text size matters more than anything else."""
-    whole = _largest(lines, height, range(MAX_SIZE, MIN_SIZE - 1, -2), wrap=False)
+    """Large text that can be read from across a room, with enough space around it."""
+    best = _fit_columns(lines, height, USUAL_COLUMNS)
+    if not best or best[0] < TINY_SIZE:
+        more = _fit_columns(lines, height, MAX_COLUMNS)
+        if more and (not best or more[0] > best[0]):
+            best = more
+    return best or (MIN_SIZE, _cut_to_fit(lines, height))
+
+
+def _fit_columns(lines: list[str], height: int, most_columns: int) -> tuple[int, list[list[str]]] | None:
+    whole = _largest(lines, height, range(MAX_SIZE, MIN_SIZE - 1, -2), False, most_columns)
     size = whole[0] if whole else 0
-    if size < SMALL_SIZE:
-        # Break long lines in two if that makes small text clearly larger.
-        wrapped = _largest(lines, height, range(SMALL_SIZE, max(MIN_SIZE, int(size * 1.15)) - 1, -2), wrap=True)
-        whole = wrapped or whole
-    return whole or (MIN_SIZE, _cut_to_fit(lines, height))
+    if size >= SMALL_SIZE:
+        return whole
+    # Break long lines in two if that makes small text clearly larger.
+    sizes = range(SMALL_SIZE, max(MIN_SIZE, int(size * 1.15)) - 1, -2)
+    return _largest(lines, height, sizes, True, most_columns) or whole
 
 
 def _cut_to_fit(lines: list[str], height: int) -> list[list[str]]:
