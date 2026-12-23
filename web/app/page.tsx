@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, uploadAudio } from "@/lib/api";
 import { AUDIO_TYPES } from "@/lib/audio-types";
+import { songNameFromFile } from "@/lib/song-name";
 import type { Language, PublicSong, Status } from "@/lib/types";
 
 const REFRESH_MS = 15_000;
@@ -71,8 +72,16 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
   const [lyricsLink, setLyricsLink] = useState("");
   const [lyrics, setLyrics] = useState("");
   const audioInput = useRef<HTMLInputElement>(null);
+  const filledName = useRef("");
   const [busy, setBusy] = useState("");
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
+  /** Fill in the name from the file, but never replace something the visitor typed. */
+  function fillName(file: File | undefined) {
+    if (!file || (query.trim() && query !== filledName.current)) return;
+    filledName.current = songNameFromFile(file.name);
+    setQuery(filledName.current);
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -104,16 +113,21 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
         value={query} onChange={(event) => setQuery(event.target.value)}
       />
       <p id="query-hint" className="hint">
-        שם שיר כותבים כך: מבצע - שיר.
+        שם שיר כותבים כך: מבצע - שיר. אפשר להשאיר ריק ולבחור קובץ, והשם יועתק ממנו.
       </p>
 
       <label htmlFor="audio">קובץ שמע</label>
       <input
         ref={audioInput} id="audio" type="file" aria-describedby="audio-hint"
+        onChange={(event) => fillName(event.target.files?.[0])}
         accept={["audio/*", ...Object.keys(AUDIO_TYPES).map((extension) => `.${extension}`)].join(",")}
       />
       <p id="audio-hint" className="hint">
         השיר המקורי, עד 10 דקות. קישור ליוטיוב בלי קובץ כנראה לא יעבוד.
+        <br />
+        אפשר להיעזר בשירות
+        <br />
+        <bdi dir="ltr">YouTube to MP3</bdi>
       </p>
 
       <label htmlFor="language">שפה</label>
