@@ -194,7 +194,7 @@ function SongCard({ song, onChanged }: { song: AdminSong; onChanged: () => Promi
           <pre dir="auto">{song.lyrics_text}</pre>
         </details>
       ) : (
-        <p className="hint">No lyrics{song.status === "uploaded_private" && ", so the video shows only the title"}.</p>
+        <p className="hint">No lyrics{song.status === "uploaded_private" && ", so it cannot be published. Press Edit to add them"}.</p>
       )}
       <div className="actions">
         {song.status === "uploaded_private" && (

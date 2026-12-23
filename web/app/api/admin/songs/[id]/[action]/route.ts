@@ -28,13 +28,14 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     if (action === "approve") {
       const { data: song, error } = await supabase()
         .from("karaoke_songs")
-        .select("status, youtube_video_id")
+        .select("status, youtube_video_id, lyrics_text")
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
       if (song?.status !== "uploaded_private" || !song.youtube_video_id) {
         return fail(409, "This song is no longer waiting for approval. Refresh the list.");
       }
+      if (!song.lyrics_text?.trim()) return fail(409, "This video has no lyrics, so it cannot be published. Press Edit to add them.");
       await makeVideoPublic(song.youtube_video_id);
     }
 

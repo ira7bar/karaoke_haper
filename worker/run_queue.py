@@ -80,6 +80,9 @@ def process_song(song: dict, db: Database, credentials, cfg: Config) -> None:
             song["id"], title=title, artist=source.artist,
             lyrics_text=words.text, lyrics_source=words.source,
         )
+        if not words.text:
+            notify.email_missing_lyrics(cfg, title, source.artist)
+            raise SongError("No lyrics were found, so no video was made. Press Edit to add them.")
 
         mp4, image = build_video(source.path, title, source.artist, words, work_dir, cfg)
         preview_url = db.upload_preview(song["id"], render.make_preview(image, work_dir / "preview.jpg"))

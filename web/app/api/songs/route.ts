@@ -59,6 +59,9 @@ export async function POST(request: Request) {
   const lyricsUrl = lyricsLink ? canonicalShironetUrl(lyricsLink) : null;
   if (lyricsLink && !lyricsUrl) return fail(400, "קישור המילים הוא לא לדף של שיר בשירונט.");
 
+  // The worker only searches for Hebrew songs, and does not make a video without lyrics.
+  if (language !== "he" && !lyrics && !lyricsUrl) return fail(400, "בשירים שלא בעברית צריך להדביק את המילים.");
+
   const audioId = body.audioId;
   if (typeof audioId !== "string" || !UUID.test(audioId)) return fail(400, "צריך לצרף קובץ שמע.");
 

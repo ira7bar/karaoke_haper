@@ -161,7 +161,7 @@ The person adding a song can look the words up on Shironet, and fix them, before
 2. `edited`, with or without a Shironet link: the words were checked or changed on the form or in `/admin`. They are used as is, and only the credits are looked up.
 3. A Shironet link: that page is opened, in any language. **Retry** uses it again.
 4. Otherwise Shironet is searched by title and artist, for Hebrew songs only.
-5. If nothing is found, the video shows only the title, and `/admin` says so.
+5. If nothing is found, no video is made. The song goes to **Failed** in `/admin`, where **Edit** adds the words, and an email is sent.
 
 Writer and composer credits appear on the image only when the lyrics came from Shironet. Shironet uses bot protection and may refuse some requests; the worker logs that and falls back.
 

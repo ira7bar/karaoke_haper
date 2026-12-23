@@ -80,6 +80,7 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
   const [finding, setFinding] = useState(false);
   const [findError, setFindError] = useState("");
   const [busy, setBusy] = useState("");
+  const lyricsRequired = language !== "he" && !lyricsLink.trim();
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
   /** Lyrics found for one song must not stay behind when the name changes to another. */
@@ -169,20 +170,20 @@ function SubmitForm({ onQueued }: { onQueued: () => Promise<void> }) {
         <option value="other">אחרת</option>
       </select>
 
-      <label htmlFor="lyrics">מילים (לא חובה)</label>
+      <label htmlFor="lyrics">מילים{!lyricsRequired && " (לא חובה)"}</label>
       <button type="button" className="find" disabled={!!busy || finding} onClick={find}>
         {finding ? "מחפש…" : "חיפוש בשירונט"}
       </button>
       {findError && <p className="message error" role="alert">{findError}</p>}
       <textarea
-        id="lyrics" dir="auto" rows={lyrics ? 14 : 4} maxLength={10_000} aria-describedby="lyrics-hint"
+        id="lyrics" dir="auto" required={lyricsRequired} rows={lyrics ? 14 : 4} maxLength={10_000} aria-describedby="lyrics-hint"
         value={lyrics} onChange={(event) => setLyrics(event.target.value)}
       />
       <p id="lyrics-hint" className="hint">
         {lyrics
           ? "כדאי לעבור על המילים ולתקן אם צריך. כך הן יופיעו בסרטון."
           : language === "he"
-            ? "אם זה נשאר ריק, נחפש את המילים כשנכין את השיר."
+            ? "אם זה נשאר ריק, נחפש את המילים כשנכין את השיר. שיר בלי מילים לא יפורסם."
             : "בשירים שלא בעברית צריך להדביק את המילים כאן."}
       </p>
       <details>

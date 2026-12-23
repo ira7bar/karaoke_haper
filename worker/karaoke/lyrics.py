@@ -143,5 +143,5 @@ def get_lyrics(song: dict, title: str, artist: str | None) -> Lyrics:
         log.info("Using the lyrics stored with the request")
         return Lyrics(stored, song.get("lyrics_source") or "manual")
 
-    log.warning("No lyrics available; rendering a title card only")
+    log.warning("No lyrics available")
     return Lyrics(None, link or "fallback")
