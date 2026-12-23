@@ -100,3 +100,6 @@ h3 .artist { font-size: 1rem; }
 .queue li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #111; }
 .queue span { min-width: 0; overflow-wrap: anywhere; }
 .queue small { display: block; color: #555; }
+
+.report { margin-top: 2.5rem; padding-top: 0.5rem; border-top: 1px solid var(--line); }
+.report-text { white-space: pre-wrap; overflow-wrap: anywhere; }

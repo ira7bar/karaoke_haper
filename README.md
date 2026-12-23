@@ -28,7 +28,7 @@ web/ (Next.js) ──► Supabase table karaoke_songs ◄── worker/ (Python,
 ## 1. Supabase
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste `supabase/migrations/001_karaoke_queue.sql`, and run it once.
+2. Open **SQL Editor**, paste `supabase/migrations/001_karaoke_queue.sql`, and run it once. Then do the same with `002_reports.sql`, for bug reports, and create a private `karaoke-reports` bucket for their images.
 3. In the project's API settings, copy the project URL and the **service role** key (or a newer `sb_secret_...` key). This key bypasses all access rules, so never put it in browser code.
 4. Under **Storage**, create two buckets:
    - `karaoke-previews`, **public**: preview images for `/admin`. Without it, previews are skipped.

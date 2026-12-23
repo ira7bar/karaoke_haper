@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import type { AdminSong } from "@/lib/types";
+import Reports from "./Reports";
 
 export default function AdminPanel() {
   const router = useRouter();
@@ -66,6 +67,7 @@ export default function AdminPanel() {
           </section>
         </>
       )}
+      <Reports />
     </>
   );
 }

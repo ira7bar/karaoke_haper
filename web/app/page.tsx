@@ -1,5 +1,6 @@
 "use client";
 
+import ReportForm from "./ReportForm";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, uploadAudio } from "@/lib/api";
 import { AUDIO_TYPES } from "@/lib/audio-types";
@@ -62,6 +63,7 @@ export default function QueuePage() {
           {finished.length > 0 && <SongList heading="שירים קודמים" songs={finished} />}
         </>
       )}
+      <ReportForm />
     </>
   );
 }

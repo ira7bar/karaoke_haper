@@ -14,9 +14,13 @@ Google's own use of data is described in the [Google Privacy Policy](https://pol
 
 ## Song requests
 
-A request stores what was typed into the form: the song name or YouTube link, the language, any lyrics or lyrics link, and any audio file that was attached. Audio files are private, and are deleted once the song is approved or rejected. The song and its status are shown publicly in the queue. The app does not ask for names, email addresses or accounts, and has no advertising or analytics. A sign-in cookie is set only for admins.
+A request stores what was typed into the form: the song name or YouTube link, the language, any lyrics or lyrics link, and any audio file that was attached. Audio files are private, and are deleted once the song is approved or rejected. The song and its status are shown publicly in the queue. Requesting a song does not involve a name, email address or account. The app has no advertising or analytics. A sign-in cookie is set only for admins.
 
 Requests are stored in Supabase. When a video is ready, the song's name and the video's link may be emailed to the app's owner through Resend. The companies that host the app may keep standard technical logs.
+
+## Bug reports and suggestions
+
+A report stores its text, the date, and a name and image if you add them. Only the app's owner can see it, in the admin page and by email through Resend. The owner can delete it at any time. Images are made smaller in your browser before they are sent, which also removes location data.
 
 ## Contact
 

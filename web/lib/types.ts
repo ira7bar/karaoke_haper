@@ -31,3 +31,12 @@ export interface AdminSong extends PublicSong {
   preview_image_url: string | null;
   error_message: string | null;
 }
+
+/** A bug report or suggestion, as /admin sees it. */
+export interface Report {
+  id: string;
+  created_at: string;
+  message: string;
+  name: string | null;
+  image_url: string | null;
+}
