@@ -8,6 +8,7 @@ import { songNameFromFile } from "@/lib/song-name";
 import type { Language, PublicSong, Status } from "@/lib/types";
 
 const REFRESH_MS = 15_000;
+const RECENT_SONGS = 5;
 
 const STATUS_LABEL: Record<Status, string> = {
   pending: "בתור",
@@ -48,7 +49,7 @@ export default function QueuePage() {
   // The API returns newest first; the worker takes the oldest first.
   const active = songs?.filter(isActive).reverse() ?? [];
   active.sort((a, b) => Number(b.status === "processing") - Number(a.status === "processing"));
-  const finished = songs?.filter((song) => !isActive(song)) ?? [];
+  const recent = songs?.filter((song) => !isActive(song) && song.status !== "rejected").slice(0, RECENT_SONGS) ?? [];
 
   return (
     <>
@@ -60,7 +61,7 @@ export default function QueuePage() {
       ) : (
         <>
           <SongList heading="הבאים בתור" songs={active} empty="אין שירים בתור. אפשר להוסיף שיר למעלה." />
-          {finished.length > 0 && <SongList heading="שירים קודמים" songs={finished} />}
+          {recent.length > 0 && <SongList heading="שירים אחרונים" songs={recent} />}
         </>
       )}
       <ReportForm />
