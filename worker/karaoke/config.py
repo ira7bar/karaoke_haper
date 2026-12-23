@@ -50,6 +50,9 @@ class Config:
     preview_bucket: str
     audio_bucket: str
     channel_name: str
+    site_url: str
+    resend_api_key: str
+    notify_email: str
     keep_temp: bool
 
     @classmethod
@@ -71,6 +74,9 @@ class Config:
             preview_bucket=_env("SUPABASE_PREVIEW_BUCKET", "karaoke-previews"),
             audio_bucket=_env("SUPABASE_AUDIO_BUCKET", "karaoke-audio"),
             channel_name=_env("CHANNEL_NAME", "קריוקי חאפר"),
+            site_url=_env("SITE_URL", "https://karaoke-haper.vercel.app").rstrip("/"),
+            resend_api_key=_env("RESEND_API_KEY"),
+            notify_email=_env("NOTIFY_EMAIL"),
             keep_temp=_env("KEEP_TEMP") == "1",
         )
 

@@ -18,7 +18,7 @@ from pathlib import Path
 
 import requests
 
-from karaoke import audio, lyrics, render, video
+from karaoke import audio, lyrics, notify, render, video
 from karaoke.config import Config, ConfigError, SongError
 from karaoke.db import Database
 
@@ -84,15 +84,18 @@ def process_song(song: dict, db: Database, credentials, cfg: Config) -> None:
 
         # The channel's own format: "קריוקי חאפר - artist - song".
         video_title = " - ".join(filter(None, [cfg.channel_name, source.artist, title]))
-        video_id = youtube.upload_private(credentials, mp4, video_title, song["language"])
+        description = f"רוצים לבקש שיר? {cfg.site_url}"
+        video_id = youtube.upload_private(credentials, mp4, video_title, description, song["language"])
+        video_url = f"https://www.youtube.com/watch?v={video_id}"
         db.update_song(
             song["id"],
             status="uploaded_private",
             youtube_video_id=video_id,
-            youtube_url=f"https://www.youtube.com/watch?v={video_id}",
+            youtube_url=video_url,
             preview_image_url=preview_url,
             error_message=None,
         )
+        notify.email_ready_for_review(cfg, title, source.artist, video_url)
     finally:
         cleanup(work_dir, cfg)
 

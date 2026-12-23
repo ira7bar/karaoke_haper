@@ -47,12 +47,12 @@ def load_credentials(cfg: Config) -> Credentials:
     return credentials
 
 
-def upload_private(credentials: Credentials, video: Path, title: str, language: str) -> str:
+def upload_private(credentials: Credentials, video: Path, title: str, description: str, language: str) -> str:
     """Upload as private and return the video ID."""
     snippet = {
         # YouTube rejects angle brackets, and titles over 100 characters.
         "title": title.replace("<", "").replace(">", "").strip()[:100],
-        "description": "Karaoke version.",
+        "description": description,
         "categoryId": "10",  # Music
     }
     if language in ("he", "en"):

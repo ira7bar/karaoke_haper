@@ -143,6 +143,8 @@ The workflow has an hourly schedule, and GitHub starts running it as soon as the
    | `YT_CLIENT_SECRETS_JSON` | Contents of `client_secrets.json` |
    | `YT_TOKEN_JSON` | Contents of `token.json` |
    | `YT_COOKIES_B64` | Optional, see below |
+   | `RESEND_API_KEY` | Optional: emails you when a video is ready for review, through [Resend](https://resend.com) |
+   | `NOTIFY_EMAIL` | Optional: where to send it. Must be the address of the Resend account |
 
 2. Submit a test song, enable the workflow, and use **Run workflow**.
 3. If it succeeds, leave the workflow enabled. Runs are then hourly.
@@ -195,4 +197,5 @@ The worker was killed. The next run marks it `failed` once it has been locked fo
 - Songs over 10 minutes are refused (`MAX_DURATION_SECONDS`), to stay within the job's 45 minute timeout.
 - The font, [Rubik](https://github.com/googlefonts/rubik) (`worker/assets/fonts/OFL.txt`), covers Hebrew, Latin, Cyrillic and Arabic. Other scripts show as boxes.
 - `CHANNEL_NAME` (default `קריוקי חאפר`) is printed on the image and starts the YouTube title: `קריוקי חאפר - artist - song`.
+- `SITE_URL` is linked in each video's description and in the emails.
 - To change the look, replace `worker/assets/background.png` (1920×1080).
